@@ -9,7 +9,7 @@ Accessible React component library. This guide is generated for react-magma-dom 
 
 ## How to use this guide
 
-1. Find the matching component in the Catalog before creating UI. Use it whenever its API supports the requested behavior.
+1. Find the matching non-deprecated component in the Catalog before creating UI. Use it whenever its API supports the requested behavior.
 2. Read the installed declarations and JSDoc: required/optional props, defaults, accepted values and enums. Inspect implementation when unclear; never guess or force unsupported props with casts or `any`.
 3. Before layout or styling work, read [styling-guide.md](styling-guide.md). Read [setup-guide.md](setup-guide.md) for app setup and theme APIs.
 4. Preserve requested behavior; do not invent required fields, validation or defaults.
@@ -24,6 +24,7 @@ Accessible React component library. This guide is generated for react-magma-dom 
 
 ## Library conventions
 
+- `TabsScrollSpyContainer` and `TabScrollSpyPanel` are deprecated due to accessibility limitations and planned for removal in an upcoming release. Do not use them in new code. There is currently no direct replacement in React Magma; standard `Tabs` and `NavTabs` do not provide ScrollSpy behavior. For existing usages, discuss the migration approach before changing the interface or its behavior.
 - Omit optional props when the desired value is already the component default. Verify defaults in the installed version's declarations, JSDoc or implementation before omitting them. Set props explicitly when overriding a default; keep required props and explicit values needed to override inherited context.
 - Import from the package root: `import { Button, ButtonColor } from 'react-magma-dom'`.
 - Variants are exported enums (`ButtonColor.secondary`, `ModalSize.large`).

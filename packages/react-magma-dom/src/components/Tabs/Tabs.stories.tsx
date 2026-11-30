@@ -1,7 +1,7 @@
 import React from 'react';
 
 import styled from '@emotion/styled';
-import { StoryObj, StoryFn, Meta } from '@storybook/react-webpack5';
+import { StoryObj, StoryFn, Meta, Decorator } from '@storybook/react-webpack5';
 import {
   AssignmentOutlinedIcon,
   Book2OutlinedIcon,
@@ -13,7 +13,11 @@ import {
 } from 'react-magma-icons';
 
 import { magma } from '../../theme/magma';
+import { Alert } from '../Alert';
+import { AlertVariant } from '../AlertBase';
 import { Button } from '../Button';
+import { CustomTab } from './CustomTab';
+import { TabsOrientation, TabsTextTransform } from './shared';
 import { Tab } from './Tab';
 import { TabPanel } from './TabPanel';
 import { TabPanelsContainer } from './TabPanelsContainer';
@@ -28,8 +32,6 @@ import {
 } from '../Dropdown';
 import { Heading } from '../Heading';
 import { Select } from '../Select';
-import { CustomTab } from './CustomTab';
-import { TabsOrientation, TabsTextTransform } from './shared';
 
 import {
   Tabs,
@@ -457,6 +459,18 @@ const scrollContent = (
   </>
 );
 
+const scrollSpyDeprecationMessage =
+  '<TabsScrollSpyContainer> and <TabScrollSpyPanel> are planned for removal in an upcoming release due to accessibility limitations. Avoid using these components in new code. There is currently no direct replacement in React Magma.';
+
+const withScrollSpyDeprecation: Decorator<TabsProps> = (Story, context) => (
+  <>
+    <Alert variant={AlertVariant.warning} isInverse={context.args.isInverse}>
+      <strong>Deprecated.</strong> {scrollSpyDeprecationMessage}
+    </Alert>
+    <Story />
+  </>
+);
+
 const ScrollSpyTemplate: StoryFn<TabsProps> = args => (
   <TabsScrollSpyContainer isInverse={args.isInverse}>
     <TabScrollSpyPanel tabLabel="Card 1">
@@ -485,11 +499,18 @@ const ScrollSpyTemplate: StoryFn<TabsProps> = args => (
 export const ScrollSpy = {
   render: ScrollSpyTemplate,
 
+  decorators: [withScrollSpyDeprecation],
+
   args: {
     ...Default.args,
   },
 
   parameters: {
+    docs: {
+      description: {
+        story: `**Deprecated.** ${scrollSpyDeprecationMessage}`,
+      },
+    },
     controls: {
       exclude: ['iconPosition', 'alignment', 'borderPosition', 'orientation'],
     },
@@ -524,11 +545,18 @@ const ScrollSpyTemplateIcons: StoryFn<TabsProps> = args => (
 export const ScrollSpyIcons = {
   render: ScrollSpyTemplateIcons,
 
+  decorators: [withScrollSpyDeprecation],
+
   args: {
     ...Default.args,
   },
 
   parameters: {
+    docs: {
+      description: {
+        story: `**Deprecated.** ${scrollSpyDeprecationMessage}`,
+      },
+    },
     controls: {
       exclude: ['iconPosition', 'alignment', 'borderPosition', 'orientation'],
     },

@@ -715,12 +715,15 @@ export function Example() {
 ## ScrollSpy Tabs
 
 <Alert variant="warning">
-  {' '}
-  <strong>Important</strong> ScrollSpy is a beta component. Please use at your
-  own risk.
+  <strong>Deprecated.</strong> <code>&lt;TabsScrollSpyContainer&gt;</code> and{' '}
+  <code>&lt;TabScrollSpyPanel&gt;</code> are planned for removal in an upcoming
+  release due to accessibility limitations. Avoid using these component s in new
+  code.
 </Alert>
 
-The `TabsScrollSpyContainer` enables a vertical nav which follows the active content in view as the user scrolls. The component requires the `TabScrollSpyPanel` to house each area and a `tabLabel` to assign it's navigation title.
+There is currently no direct replacement in React Magma. For existing usages, review whether the interface needs navigation between page sections or tabs that switch between panels. Standard `Tabs` and `NavTabs` are not drop-in replacements for `ScrollSpy` behavior.
+
+The `TabsScrollSpyContainer` enables a vertical nav which follows the active content in view as the user scrolls. The component requires the `TabScrollSpyPanel` to house each area and a `tabLabel` to assign its navigation title.
 
 Please note that a containing div has been used to showcase the scrolling behavior. This isn't a requirement for the component to function.
 
@@ -1252,6 +1255,8 @@ All of the [global HTML attributes](https://developer.mozilla.org/en-US/docs/Web
 
 ## TabsScrollSpyContainer Props
 
+**Deprecated.** Planned for removal in an upcoming release due to accessibility limitations. Avoid using this component in new code. See [ScrollSpy Tabs](#scrollspy_tabs) for migration guidance.
+
 **This component uses `forwardRef`. The ref is applied to the outer `div` element.**
 
 All of the [global HTML attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes) can be provided as props and will be applied to the `div` element that that wraps the tab panels.
@@ -1259,6 +1264,8 @@ All of the [global HTML attributes](https://developer.mozilla.org/en-US/docs/Web
 <TabsScrollSpyContainerProps />
 
 ## TabScrollSpyPanel Props
+
+**Deprecated.** Planned for removal in an upcoming release due to accessibility limitations. Avoid using this component in new code. See [ScrollSpy Tabs](#scrollspy_tabs) for migration guidance.
 
 **This component uses `forwardRef`. The ref is applied to the outer `div` element.**
 
