@@ -1477,3 +1477,71 @@ export const NativeApi = {
     );
   },
 };
+
+export const CreateWithoutSelecting = {
+  render: (props: ComboboxProps<string>) => {
+    const [items, setItems] = React.useState(['Red']);
+    const [selected, setSelected] = React.useState<string | null>('Red');
+
+    return (
+      <>
+        <Combobox
+          {...props}
+          items={items}
+          initialSelectedItem="Red"
+          stateReducer={state => ({ selectedItem: state.selectedItem })}
+          onItemCreated={item => setItems(previous => [...previous, item])}
+          onSelectedItemChange={changes => setSelected(changes.selectedItem)}
+        />
+        <p>Available items: {items.join(', ')}</p>
+        <p>Selected item: {selected ?? 'None'}</p>
+      </>
+    );
+  },
+  args: {
+    labelText: 'Create a color while keeping Red selected',
+    disableCreateItem: false,
+  },
+};
+
+function FilteredDisabledOptionsExample(
+  props: ComboboxProps<SelectOptions> | MultiComboboxProps<SelectOptions>
+) {
+  const [items, setItems] = React.useState<SelectOptions[]>([
+    { label: 'Red', value: 'red', disabled: true },
+    { label: 'Green', value: 'green', disabled: true },
+    { label: 'Blue', value: 'blue' },
+  ]);
+
+  return (
+    <>
+      <p>
+        Red and Green are disabled. Paste Blue or create Amber, then press
+        Enter.
+      </p>
+      <Combobox
+        {...props}
+        items={items}
+        newItemTransform={item => ({ label: item.value, value: item.value })}
+        onItemCreated={item => setItems(previous => [...previous, item])}
+      />
+    </>
+  );
+}
+
+export const DisabledFirstFilteredOptions = {
+  render: FilteredDisabledOptionsExample,
+  args: {
+    labelText: 'Filter after disabled options',
+    disableCreateItem: false,
+    isMulti: false,
+  },
+};
+
+export const MultiDisabledFirstFilteredOptions = {
+  ...DisabledFirstFilteredOptions,
+  args: {
+    ...DisabledFirstFilteredOptions.args,
+    isMulti: true,
+  },
+};

@@ -210,7 +210,7 @@ export function ComboboxInput<T>(props: ComboboxInputProps<T>) {
             onClick: event => {
               // The input has its own Downshift click handler. Only the
               // surrounding control should toggle the menu.
-              if (event.target instanceof HTMLInputElement) {
+              if ((event.target as HTMLElement).nodeName === 'INPUT') {
                 Object.assign(event.nativeEvent, {
                   preventDownshiftDefault: true,
                 });

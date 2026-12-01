@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Combobox } from '.';
@@ -390,4 +390,150 @@ describe('async typeahead selection', () => {
     expect(screen.getByRole('combobox')).toHaveValue('Selected');
     expect(screen.getByRole('option', { name: 'Available' })).toBeVisible();
   });
+});
+
+describe('Create keyboard composition', () => {
+  it.each([
+    ['legacy single', false, {}],
+    ['legacy multi', true, {}],
+    [
+      'legacy reducer single',
+      false,
+      { stateReducer: (_state, action) => action.changes },
+    ],
+    ['native single', false, { downshift: { combobox: {} } }],
+    ['native multi', true, { downshift: { combobox: {} } }],
+  ])(
+    'waits for an ordinary Enter after IME confirmation (%s)',
+    async (_name, isMulti, options) => {
+      const onItemCreated = jest.fn();
+      const onInputKeyDown = jest.fn();
+
+      render(
+        <Combobox
+          labelText="Colors"
+          isMulti={isMulti}
+          items={['Red']}
+          onItemCreated={onItemCreated}
+          onInputKeyDown={onInputKeyDown}
+          {...options}
+        />
+      );
+      const input = screen.getByRole('combobox');
+
+      await userEvent.type(input, 'Blue');
+      onInputKeyDown.mockClear();
+      fireEvent.keyDown(input, {
+        key: 'Enter',
+        keyCode: 229,
+        which: 229,
+        isComposing: true,
+      });
+      expect(onInputKeyDown).toHaveBeenCalledTimes(1);
+      expect(onItemCreated).not.toHaveBeenCalled();
+      expect(input).toHaveValue('Blue');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.keyboard('{Enter}');
+      expect(onItemCreated).toHaveBeenCalledTimes(1);
+      expect(onItemCreated).toHaveBeenCalledWith('Blue');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      if (isMulti) {
+        expect(
+          screen.getByRole('button', { name: 'clear item Blue' })
+        ).toBeVisible();
+        expect(input).toHaveValue('');
+      } else {
+        expect(input).toHaveValue('Blue');
+      }
+    }
+  );
+
+  it.each([false, true])(
+    'preserves consumer Enter cancellation (multi=%s)',
+    async isMulti => {
+      const onItemCreated = jest.fn();
+
+      render(
+        <Combobox
+          labelText="Colors"
+          isMulti={isMulti}
+          items={['Red']}
+          downshift={{ combobox: {} }}
+          onItemCreated={onItemCreated}
+          onInputKeyDown={event => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.nativeEvent.preventDownshiftDefault = true;
+            }
+          }}
+        />
+      );
+      const input = screen.getByRole('combobox');
+
+      await userEvent.type(input, 'Blue');
+      const accepted = fireEvent.keyDown(input, { key: 'Enter' });
+
+      expect(accepted).toBe(false);
+      expect(onItemCreated).not.toHaveBeenCalled();
+      expect(input).toHaveValue('Blue');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    }
+  );
+});
+
+describe('Combobox input click realms', () => {
+  it.each(
+    [false, true].flatMap(inFrame =>
+      [false, true].flatMap(isMulti =>
+        [false, true].map(native => [inFrame, isMulti, native])
+      )
+    )
+  )(
+    'toggles input and surrounding control (iframe=%s, multi=%s, native=%s)',
+    (inFrame, isMulti, native) => {
+      const frame = inFrame ? document.createElement('iframe') : undefined;
+
+      if (frame) document.body.appendChild(frame);
+      const ownerWindow = frame?.contentWindow || window;
+      const host = ownerWindow.document.createElement('div');
+
+      ownerWindow.document.body.appendChild(host);
+      const environment = {
+        document: ownerWindow.document,
+        Node: ownerWindow.Node,
+        addEventListener: ownerWindow.addEventListener.bind(ownerWindow),
+        removeEventListener: ownerWindow.removeEventListener.bind(ownerWindow),
+      };
+      const view = render(
+        <Combobox
+          labelText="Colors"
+          isMulti={isMulti}
+          items={['Red', 'Blue']}
+          environment={environment}
+          {...(native ? { downshift: { combobox: {} } } : {})}
+        />,
+        { container: host }
+      );
+
+      try {
+        const input = view.getByRole('combobox');
+
+        fireEvent.click(input);
+        expect(input).toHaveAttribute('aria-expanded', 'true');
+        expect(view.getByRole('listbox')).toBeVisible();
+        fireEvent.click(input);
+        expect(input).toHaveAttribute('aria-expanded', 'false');
+
+        fireEvent.click(view.getByLabelText('toggle menu'));
+        expect(input).toHaveAttribute('aria-expanded', 'true');
+        fireEvent.click(view.getByLabelText('toggle menu'));
+        expect(input).toHaveAttribute('aria-expanded', 'false');
+      } finally {
+        view.unmount();
+        host.remove();
+        frame?.remove();
+      }
+    }
+  );
 });

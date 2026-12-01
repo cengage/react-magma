@@ -8,7 +8,6 @@ import type {
 } from 'downshift';
 import { CloseOutlinedIcon } from 'react-magma-icons';
 
-import { ClearAnnouncer } from './ClearAnnouncer';
 import { defaultComponents } from './components';
 import { ItemListAnnouncer } from './ItemListAnnouncer';
 import { ItemsList } from './ItemsList';
@@ -31,16 +30,12 @@ import {
   DownshiftSelectStateChangeTypes,
 } from '../../utils/downshift';
 import { useMultiStatusMessages } from '../../utils/downshift/useMultiStatusMessages';
+import { useRemovalStatusMessage } from '../../utils/downshift/useRemovalStatusMessage';
 import { ButtonSize, ButtonVariant } from '../Button';
 
 import { instanceOfDefaultItemObject, MultiSelectProps } from '.';
 
 export function MultiSelect<T>(props: MultiSelectProps<T>) {
-  const { menuStatus, multipleStatus } = useMultiStatusMessages(
-    props.downshift?.select?.getA11yStatusMessage,
-    props.downshift?.multipleSelection?.getA11yStatusMessage,
-    props.environment
-  );
   const {
     additionalContent,
     ariaDescribedBy,
@@ -76,18 +71,7 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
 
   const theme = React.useContext(ThemeContext);
   const i18n = React.useContext(I18nContext);
-  const [clearAnnouncement, setClearAnnouncement] = React.useState('');
   const [isItemFocused, setItemFocus] = React.useState(false);
-  const clearAnnouncementTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
-
-  // Cleanup timeout on unmount
-  React.useEffect(() => {
-    return () => {
-      if (clearAnnouncementTimeoutRef.current) {
-        clearTimeout(clearAnnouncementTimeoutRef.current);
-      }
-    };
-  }, []);
 
   function checkSelectedItemValidity(itemToCheck: T) {
     const itemIndex = findItemIndex(
@@ -138,6 +122,43 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
     return index;
   }
 
+  const removalStatus = useRemovalStatusMessage(
+    (
+      props.selectedItems ??
+      props.initialSelectedItems ??
+      props.defaultSelectedItems ??
+      []
+    ).filter(checkSelectedItemValidity),
+    itemToString,
+    labelText,
+    i18n.select.multi ?? {},
+    props.itemToKey
+  );
+  let statusOwner = 'magma';
+
+  if (props.multipleA11yStatusMessage) {
+    statusOwner = 'legacy-status';
+  }
+  if (props.downshift?.multipleSelection?.getA11yStatusMessage) {
+    statusOwner = 'native';
+  }
+  const { menuStatus, multipleStatus } = useMultiStatusMessages<
+    UseSelectState<T>,
+    T
+  >(
+    props.downshift?.select?.getA11yStatusMessage,
+    state => {
+      const fallback = removalStatus(state);
+      const custom =
+        props.downshift?.multipleSelection?.getA11yStatusMessage ??
+        props.multipleA11yStatusMessage;
+
+      return custom ? custom(state) : fallback;
+    },
+    props.environment,
+    statusOwner
+  );
+
   const {
     getSelectedItemProps,
     getDropdownProps,
@@ -148,8 +169,8 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
     reset,
   } = useMultipleSelection<T>({
     ...props,
-    native: props.downshift?.multipleSelection && {
-      ...props.downshift.multipleSelection,
+    native: {
+      ...props.downshift?.multipleSelection,
       getA11yStatusMessage: multipleStatus,
     },
     ...(props.initialSelectedItems && {
@@ -287,23 +308,6 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
   function handleRemoveSelectedItem(event: React.SyntheticEvent, selectedItem) {
     event.stopPropagation();
 
-    // Announce the removal of the specific item
-    const itemName = itemToString(selectedItem);
-    const removeMessage = i18n.select.multi?.removeItemAnnounce?.replace(
-      /\{selectedItem\}/g,
-      itemName
-    );
-
-    setClearAnnouncement(removeMessage || '');
-
-    // Clear the announcement after a delay
-    if (clearAnnouncementTimeoutRef.current) {
-      clearTimeout(clearAnnouncementTimeoutRef.current);
-    }
-    clearAnnouncementTimeoutRef.current = setTimeout(() => {
-      setClearAnnouncement('');
-    }, 1000);
-
     onRemoveSelectedItem && typeof onRemoveSelectedItem === 'function'
       ? onRemoveSelectedItem(selectedItem)
       : removeSelectedItem(selectedItem);
@@ -395,24 +399,6 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
     }
 
     reset();
-
-    const selectedItemsText = itemsArrayToString(selectedItems);
-    const clearMessage =
-      selectedItems.length > 1
-        ? i18n.select.multi?.clearAnnounce
-            ?.replace(/\{labelText\}/g, labelText)
-            ?.replace(/\{selectedItems\}/g, selectedItemsText)
-        : i18n.select.clearAnnounce?.replace(/\{labelText\}/g, labelText);
-
-    setClearAnnouncement(clearMessage || '');
-
-    // Clear the announcement after a delay to allow for re-announcements
-    if (clearAnnouncementTimeoutRef.current) {
-      clearTimeout(clearAnnouncementTimeoutRef.current);
-    }
-    clearAnnouncementTimeoutRef.current = setTimeout(() => {
-      setClearAnnouncement('');
-    }, 1000);
   }
 
   const { floatingStyles, refs, elements, update } = useMagmaFloating();
@@ -546,10 +532,6 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
       {!props.downshift?.select?.getA11yStatusMessage && (
         <ItemListAnnouncer isOpen={isOpen} labelText={labelText} />
       )}
-      {isClearable &&
-        !props.downshift?.multipleSelection?.getA11yStatusMessage && (
-          <ClearAnnouncer clearAnnouncement={clearAnnouncement} />
-        )}
     </>
   );
 }

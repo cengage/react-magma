@@ -17,7 +17,7 @@ import { ItemsList } from './ItemsList';
 import { SelectContainer } from './SelectContainer';
 import { SelectTriggerButton } from './SelectTriggerButton';
 import { SelectText } from './shared';
-import { findItemIndex, getItemKey, isItemDisabled } from './utils';
+import { findItemIndex, getItemKey, isItemDisabled, isSameItem } from './utils';
 import { useMagmaFloating } from '../../hooks/useMagmaFloating';
 import { I18nContext } from '../../i18n';
 import { ThemeContext } from '../../theme/ThemeContext';
@@ -65,6 +65,9 @@ export function Select<T>(props: SelectProps<T>) {
   const theme = React.useContext(ThemeContext);
   const i18n = React.useContext(I18nContext);
   const [clearAnnouncement, setClearAnnouncement] = React.useState('');
+  const [clearRequest, setClearRequest] = React.useState<{
+    selectedItem: T;
+  }>();
 
   const ref = useForkedRef(innerRef || null, toggleButtonRef);
 
@@ -200,7 +203,9 @@ export function Select<T>(props: SelectProps<T>) {
     'aria-labelledby': getLabelProps().id,
     disabled: disabled,
     onBlur,
+    onClick: () => setClearRequest(undefined),
     onKeyDown: (event: React.KeyboardEvent) => {
+      setClearRequest(undefined);
       if (event.key === 'Escape' && isOpen) {
         event.nativeEvent.stopImmediatePropagation();
       }
@@ -221,8 +226,44 @@ export function Select<T>(props: SelectProps<T>) {
       toggleButtonRef.current.focus();
     }
 
+    if (selectedItem === null || selectedItem === undefined) {
+      return;
+    }
+    setClearRequest({ selectedItem });
     reset();
+  }
 
+  React.useEffect(() => {
+    if (!clearRequest) {
+      return;
+    }
+    const acceptedItem =
+      passedInSelectedItem !== undefined ? passedInSelectedItem : selectedItem;
+
+    if (acceptedItem !== null && acceptedItem !== undefined) {
+      const identity =
+        props.itemToKey ??
+        (typeof acceptedItem === 'object' && 'value' in acceptedItem
+          ? getItemKey
+          : undefined);
+
+      // A controlled owner may accept this request in a later commit. Keep
+      // waiting only while the same logical selection is still displayed.
+      if (
+        passedInSelectedItem === undefined ||
+        !isSameItem(
+          acceptedItem,
+          clearRequest.selectedItem,
+          itemToString,
+          identity
+        )
+      ) {
+        setClearRequest(undefined);
+      }
+
+      return;
+    }
+    setClearRequest(undefined);
     setClearAnnouncement(
       i18n.select.clearAnnounce.replace(/\{labelText\}/g, labelText)
     );
@@ -231,7 +272,15 @@ export function Select<T>(props: SelectProps<T>) {
     setTimeout(() => {
       setClearAnnouncement('');
     }, 1000);
-  }
+  }, [
+    clearRequest,
+    selectedItem,
+    passedInSelectedItem,
+    itemToString,
+    props.itemToKey,
+    i18n.select.clearAnnounce,
+    labelText,
+  ]);
 
   const clearIndicatorAriaLabel = i18n.select.clearIndicatorAriaLabel
     .replace(/\{labelText\}/g, labelText)

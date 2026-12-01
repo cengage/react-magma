@@ -14,7 +14,12 @@ import {
 } from '../../utils/downshift';
 import { instanceOfDefaultItemObject } from '../Select';
 import { ComboboxInput } from './ComboboxInput';
-import { defaultOnInputValueChange, useComboboxItems } from './shared';
+import {
+  defaultOnInputValueChange,
+  FilteredHighlight,
+  useComboboxItems,
+  useFilteredHighlight,
+} from './shared';
 import { useMagmaFloating } from '../../hooks/useMagmaFloating';
 import { I18nContext } from '../../i18n';
 import { ThemeContext } from '../../theme/ThemeContext';
@@ -25,7 +30,12 @@ import { defaultComponents } from '../Select/components';
 import { ItemListAnnouncer } from '../Select/ItemListAnnouncer';
 import { ItemsList } from '../Select/ItemsList';
 import { SelectContainer } from '../Select/SelectContainer';
-import { findItemIndex, getItemKey, isItemDisabled } from '../Select/utils';
+import {
+  findItemIndex,
+  getItemKey,
+  isItemDisabled,
+  isSameItem,
+} from '../Select/utils';
 
 import { ComboboxProps } from '.';
 
@@ -72,9 +82,15 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
     toggleButtonRef,
   } = props;
 
+  // Resolve creation before reducers when they can reject the selection.
+  const resolveCreation = !!(props.downshift?.combobox || props.stateReducer);
+
   const theme = React.useContext(ThemeContext);
   const i18n = React.useContext(I18nContext);
   const [clearAnnouncement, setClearAnnouncement] = React.useState('');
+  const [clearRequest, setClearRequest] = React.useState<{
+    selectedItem: T;
+  }>();
   const clearAnnouncementTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
   function isCreatedItem(item: unknown): item is {
@@ -201,6 +217,7 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
 
   const [allItems, displayItems, setDisplayItems, updateItemsRef] =
     useComboboxItems(defaultItems, items);
+  const filteredHighlight = React.useRef<FilteredHighlight<T>>();
 
   // Cleanup timeout on unmount
   React.useEffect(() => {
@@ -284,14 +301,21 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
           itemToString,
           disableCreateItem,
           setDisplayItems,
-          setHighlightedIndex,
+          (index: number, nextDisplayItems: T[]) => {
+            filteredHighlight.current = { items: nextDisplayItems, index };
+          },
           onInputChange,
           i18n.combobox.createLabel,
           itemDisabled
         );
       }
     },
-    internalOnIsOpenChange: handleOnIsOpenChange,
+    internalOnIsOpenChange: changes => {
+      if (changes.isOpen) {
+        setClearRequest(undefined);
+      }
+      handleOnIsOpenChange(changes);
+    },
     onIsOpenChange,
     internalOnSelectedItemChange: defaultOnSelectedItemChange,
     onSelectedItemChange: changes => {
@@ -299,12 +323,14 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
         props.onSelectedItemChange?.(changes);
     },
     native: props.downshift?.combobox,
-    isCreateOption: props.downshift?.combobox ? isCreatedItem : undefined,
-    resolveCreatedItem: props.downshift?.combobox
+    isCreateOption: resolveCreation ? isCreatedItem : undefined,
+    resolveCreatedItem: resolveCreation
       ? index => {
           const item = displayItems[index];
 
-          return isCreatedItem(item) ? { item: createItem(item) } : undefined;
+          return !disableCreateItem && isCreatedItem(item)
+            ? { item: createItem(item) }
+            : undefined;
         }
       : undefined,
     onSelectionChange: item => {
@@ -322,6 +348,13 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
       getValidItem(passedInSelectedItem, 'selectedItem')),
   });
 
+  useFilteredHighlight(
+    displayItems,
+    isOpen,
+    filteredHighlight,
+    setHighlightedIndex
+  );
+
   const { ClearIndicator } = defaultComponents<T>({
     ...customComponents,
   });
@@ -336,8 +369,44 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
       inputRef.current.focus();
     }
 
+    if (selectedItem === null || selectedItem === undefined) {
+      return;
+    }
+    setClearRequest({ selectedItem });
     reset();
+  }
 
+  React.useEffect(() => {
+    if (!clearRequest) {
+      return;
+    }
+    const acceptedItem =
+      passedInSelectedItem !== undefined ? passedInSelectedItem : selectedItem;
+
+    if (acceptedItem !== null && acceptedItem !== undefined) {
+      const identity =
+        props.itemToKey ??
+        (typeof acceptedItem === 'object' && 'value' in acceptedItem
+          ? getItemKey
+          : undefined);
+
+      // A controlled owner may accept this request in a later commit. Keep
+      // waiting only while the same logical selection is still displayed.
+      if (
+        passedInSelectedItem === undefined ||
+        !isSameItem(
+          acceptedItem,
+          clearRequest.selectedItem,
+          passedItemToString,
+          identity
+        )
+      ) {
+        setClearRequest(undefined);
+      }
+
+      return;
+    }
+    setClearRequest(undefined);
     setClearAnnouncement(
       i18n.combobox.clearAnnounce?.replace(/\{labelText\}/g, labelText)
     );
@@ -349,13 +418,22 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
     clearAnnouncementTimeoutRef.current = setTimeout(() => {
       setClearAnnouncement('');
     }, 1000);
-  }
+  }, [
+    clearRequest,
+    selectedItem,
+    passedInSelectedItem,
+    passedItemToString,
+    props.itemToKey,
+    i18n.combobox.clearAnnounce,
+    labelText,
+  ]);
 
   const clearIndicatorAriaLabel = i18n.combobox.clearIndicatorAriaLabel
     ?.replace(/\{labelText\}/g, labelText)
     ?.replace(/\{selectedItem\}/g, itemToString(selectedItem));
 
   function handleOnKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    setClearRequest(undefined);
     switch (event.key) {
       case 'Escape':
         if (isOpen) {

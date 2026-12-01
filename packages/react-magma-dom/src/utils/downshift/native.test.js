@@ -2,6 +2,7 @@ import React from 'react';
 
 import {
   act,
+  fireEvent,
   render,
   renderHook,
   screen,
@@ -927,3 +928,1073 @@ it.each([
     );
   }
 );
+
+it('restores committed text when a legacy reducer vetoes a combobox selection, while allowing queries', async () => {
+  render(
+    <Combobox
+      labelText="Coherent veto"
+      items={['Red', 'Green']}
+      initialSelectedItem="Red"
+      stateReducer={(state, action) => ({
+        ...action.changes,
+        selectedItem: state.selectedItem,
+      })}
+    />
+  );
+  const input = screen.getByRole('combobox');
+  await userEvent.clear(input);
+  await userEvent.type(input, 'Green');
+  expect(input).toHaveValue('Green');
+  await userEvent.click(await screen.findByRole('option', { name: 'Green' }));
+  expect(input).toHaveValue('Red');
+  await userEvent.tab();
+  expect(input).toHaveValue('Red');
+});
+
+describe.each([
+  ['Select', Select],
+  ['Combobox', Combobox],
+])('Magma removal through Downshift in %s', (_name, Component) => {
+  it.each(['click', 'clear', 'keyboard'])(
+    'announces accepted %s removal once through the upstream region',
+    async activation => {
+      const legacy = jest.fn(() => 'CUSTOM must stay disabled');
+      render(
+        <Component
+          labelText="Colors"
+          isMulti
+          isClearable
+          items={['Red', 'Green']}
+          initialSelectedItems={['Red', 'Green']}
+          getA11yRemovalMessage={legacy}
+        />
+      );
+      if (activation === 'clear') {
+        await userEvent.click(
+          screen.getByRole('button', { name: /reset selection/i })
+        );
+      } else if (activation === 'keyboard') {
+        act(() => screen.getByRole('combobox').focus());
+        await userEvent.keyboard('{ArrowLeft}{Backspace}');
+      } else {
+        await userEvent.click(
+          screen.getByText('Green', { selector: 'button' })
+        );
+      }
+      const message =
+        activation === 'clear'
+          ? 'Colors has been cleared. Red, Green were removed'
+          : 'Green has been removed';
+      await waitFor(() =>
+        expect(
+          document.getElementById('a11y-status-message')
+        ).toHaveTextContent(message)
+      );
+      expect(legacy).not.toHaveBeenCalled();
+      expect(screen.getAllByText(message)).toHaveLength(1);
+    }
+  );
+  it('does not announce a removal rejected by the controlled owner', async () => {
+    render(
+      <Component
+        labelText="Held colors"
+        isMulti
+        isClearable
+        items={['Red', 'Green']}
+        selectedItems={['Red', 'Green']}
+      />
+    );
+    await userEvent.click(screen.getByText('Green', { selector: 'button' }));
+    await new Promise(resolve => setTimeout(resolve, 250));
+    expect(document.body).not.toHaveTextContent('Green has been removed');
+    expect(
+      screen.getByText('Green', { selector: 'button' })
+    ).toBeInTheDocument();
+  });
+});
+
+it.each(['legacy', 'native'])(
+  'keeps the query editable and rejects Enter coherently through %s',
+  async contract => {
+    const reducer = (state, action) => ({
+      ...action.changes,
+      selectedItem: state.selectedItem,
+      ...(contract === 'native' &&
+      action.changes.selectedItem !== state.selectedItem
+        ? { inputValue: state.selectedItem ?? '' }
+        : {}),
+    });
+    render(
+      <Combobox
+        labelText="Enter veto"
+        items={['Red', 'Green']}
+        initialSelectedItem="Red"
+        {...(contract === 'native'
+          ? { downshift: { combobox: { stateReducer: reducer } } }
+          : { stateReducer: reducer })}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Green');
+    expect(input).toHaveValue('Green');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(input).toHaveValue('Red');
+  }
+);
+
+describe.each([
+  ['Select', Select, 'select'],
+  ['Combobox', Combobox, 'combobox'],
+])('accepted removal lifecycle in %s', (_name, Component, group) => {
+  it('announces prop removals without a Clear all control and ignores recreated keyed objects', async () => {
+    const first = [
+      { id: 1, name: 'Red' },
+      { id: 2, name: 'Green' },
+    ];
+    const props = {
+      isMulti: true,
+      labelText: 'Objects',
+      itemToString: item => item?.name ?? '',
+      itemToKey: item => item?.id,
+    };
+    const { rerender } = render(
+      <Component {...props} items={first} selectedItems={first} />
+    );
+    const recreated = first.map(item => ({ ...item }));
+    rerender(
+      <Component {...props} items={recreated} selectedItems={recreated} />
+    );
+    await new Promise(resolve => setTimeout(resolve, 250));
+    expect(document.body).not.toHaveTextContent('has been removed');
+    rerender(
+      <Component {...props} items={recreated} selectedItems={[recreated[0]]} />
+    );
+    await waitFor(() =>
+      expect(document.getElementById('a11y-status-message')).toHaveTextContent(
+        'Green has been removed'
+      )
+    );
+  });
+  it('keeps a removal message when a native menu status callback is also configured', async () => {
+    render(
+      <Component
+        isMulti
+        labelText="Combined status"
+        items={['Red', 'Green']}
+        initialSelectedItems={['Red', 'Green']}
+        downshift={{ [group]: { getA11yStatusMessage: () => '' } }}
+      />
+    );
+    await userEvent.click(screen.getByText('Green', { selector: 'button' }));
+    await waitFor(() =>
+      expect(screen.getByText('Green has been removed')).toBeInTheDocument()
+    );
+    expect(screen.getAllByText('Green has been removed')).toHaveLength(1);
+  });
+});
+
+describe.each([
+  ['Select', Select],
+  ['Combobox', Combobox],
+])('truthful removal identity in %s', (_name, Component) => {
+  it('does not announce recreated standard options as removed', async () => {
+    const items = [
+      { label: 'Red', value: 1 },
+      { label: 'Green', value: 2 },
+    ];
+    const { rerender } = render(
+      <Component
+        isMulti
+        labelText="Stable options"
+        items={items}
+        selectedItems={items}
+      />
+    );
+    const recreated = items.map(item => ({ ...item }));
+    rerender(
+      <Component
+        isMulti
+        labelText="Stable options"
+        items={recreated}
+        selectedItems={recreated}
+      />
+    );
+    await new Promise(resolve => setTimeout(resolve, 250));
+    expect(document.body).not.toHaveTextContent('were removed');
+    expect(document.body).not.toHaveTextContent('has been removed');
+  });
+  it('does not call a partial batch removal a cleared field', async () => {
+    const items = ['Red', 'Green', 'Blue'];
+    const { rerender } = render(
+      <Component
+        isMulti
+        labelText="Partial colors"
+        items={items}
+        selectedItems={items}
+      />
+    );
+    rerender(
+      <Component
+        isMulti
+        labelText="Partial colors"
+        items={items}
+        selectedItems={['Blue']}
+      />
+    );
+    await waitFor(() =>
+      expect(document.getElementById('a11y-status-message')).toHaveTextContent(
+        'Red has been removed. Green has been removed'
+      )
+    );
+    expect(document.body).not.toHaveTextContent(
+      'Partial colors has been cleared'
+    );
+  });
+  it('does not announce an invalid initial value on the first valid update', async () => {
+    render(
+      <Component
+        isMulti
+        labelText="Valid colors"
+        items={['Red', 'Green']}
+        initialSelectedItems={['Invalid', 'Red']}
+      />
+    );
+    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Green' }));
+    await new Promise(resolve => setTimeout(resolve, 250));
+    expect(document.body).not.toHaveTextContent('Invalid has been removed');
+  });
+});
+
+it('cancels queued native chip text when ownership returns to the Magma formatter', async () => {
+  const props = {
+    isMulti: true,
+    labelText: 'Ownership',
+    items: ['Red', 'Green'],
+    initialSelectedItems: ['Red', 'Green'],
+  };
+  const menu = { getA11yStatusMessage: () => '' };
+  const { rerender } = render(
+    <Select
+      {...props}
+      downshift={{
+        select: menu,
+        multipleSelection: { getA11yStatusMessage: () => 'Old owner removal' },
+      }}
+    />
+  );
+  await userEvent.click(screen.getByText('Green', { selector: 'button' }));
+  rerender(<Select {...props} downshift={{ select: menu }} />);
+  await new Promise(resolve => setTimeout(resolve, 250));
+  expect(document.body).not.toHaveTextContent('Old owner removal');
+});
+
+describe.each(['legacy-partial', 'legacy-spread', 'native'])(
+  'separate creation and selection through %s',
+  api => {
+    it.each(['click', 'Enter'])(
+      'creates the real item once but retains Red when selection is vetoed by %s',
+      async activation => {
+        const created = jest.fn();
+        const selected = jest.fn();
+        const transform = jest.fn(item => item.value);
+        function Harness() {
+          const [items, setItems] = React.useState(['Red']);
+          const reducer = (state, action) => {
+            if (api === 'native') {
+              return action.changes.selectedItem !== state.selectedItem
+                ? {
+                    ...action.changes,
+                    selectedItem: state.selectedItem,
+                    inputValue: state.selectedItem ?? '',
+                  }
+                : action.changes;
+            }
+            return {
+              ...(api === 'legacy-spread' ? action.changes : {}),
+              selectedItem: state.selectedItem,
+            };
+          };
+          return (
+            <Combobox
+              labelText="Create without selecting"
+              items={items}
+              initialSelectedItem="Red"
+              newItemTransform={transform}
+              onItemCreated={item => {
+                created(item);
+                setItems(old => [...old, item]);
+              }}
+              onSelectedItemChange={selected}
+              {...(api === 'native'
+                ? { downshift: { combobox: { stateReducer: reducer } } }
+                : { stateReducer: reducer })}
+            />
+          );
+        }
+        render(<Harness />);
+        const input = screen.getByRole('combobox');
+        await userEvent.clear(input);
+        await userEvent.type(input, 'Blue');
+        const option = await screen.findByRole('option', {
+          name: 'Create "Blue"',
+        });
+        if (activation === 'click') await userEvent.click(option);
+        else await userEvent.keyboard('{Enter}');
+        expect(transform).toHaveBeenCalledTimes(1);
+        expect(created).toHaveBeenCalledTimes(1);
+        expect(created).toHaveBeenCalledWith('Blue');
+        expect(selected).not.toHaveBeenCalled();
+        expect(input).toHaveValue('Red');
+        await userEvent.clear(input);
+        await userEvent.type(input, 'Blue');
+        expect(
+          await screen.findByRole('option', { name: 'Blue', exact: true })
+        ).toBeVisible();
+        expect(
+          screen.queryByRole('option', { name: /Create/ })
+        ).not.toBeInTheDocument();
+        expect(created).toHaveBeenCalledTimes(1);
+      }
+    );
+    it('does not create an item on Enter when disableCreateItem is set', async () => {
+      const created = jest.fn();
+      const transform = jest.fn(item => item.value);
+      const reducer = (state, action) => ({
+        ...(api === 'legacy-partial' ? {} : action.changes),
+        selectedItem: state.selectedItem,
+      });
+      render(
+        <Combobox
+          labelText="Creation disabled"
+          items={['Red']}
+          initialSelectedItem="Red"
+          disableCreateItem
+          newItemTransform={transform}
+          onItemCreated={created}
+          {...(api === 'native'
+            ? { downshift: { combobox: { stateReducer: reducer } } }
+            : { stateReducer: reducer })}
+        />
+      );
+      const input = screen.getByRole('combobox');
+      await userEvent.clear(input);
+      await userEvent.type(input, 'Blue');
+      expect(
+        screen.queryByRole('option', { name: /Create/ })
+      ).not.toBeInTheDocument();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.tab();
+      expect(created).not.toHaveBeenCalled();
+      expect(transform).not.toHaveBeenCalled();
+      expect(input).toHaveValue('Red');
+    });
+  }
+);
+
+it.each(['click', 'Enter'])(
+  'keeps an uncontrolled created item available after a partial legacy veto by %s',
+  async activation => {
+    const transform = jest.fn(item => item.value);
+    render(
+      <Combobox
+        labelText="Uncontrolled creation"
+        defaultItems={['Red']}
+        initialSelectedItem="Red"
+        newItemTransform={transform}
+        stateReducer={state => ({ selectedItem: state.selectedItem })}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Blue');
+    if (activation === 'click')
+      await userEvent.click(
+        await screen.findByRole('option', { name: 'Create "Blue"' })
+      );
+    else await userEvent.keyboard('{Enter}');
+    expect(transform).toHaveBeenCalledTimes(1);
+    expect(input).toHaveValue('Red');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Blue');
+    expect(
+      await screen.findByRole('option', { name: 'Blue', exact: true })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('option', { name: /Create/ })
+    ).not.toBeInTheDocument();
+  }
+);
+
+it('preserves explicitly customized legacy input text after creating an unselected object item', async () => {
+  const red = { label: 'Red', value: 'red' };
+  const created = jest.fn();
+  const transform = jest.fn(item => ({
+    label: item.value,
+    value: item.value.toLowerCase(),
+  }));
+  function Harness() {
+    const [items, setItems] = React.useState([red]);
+    return (
+      <Combobox
+        labelText="Object creation"
+        items={items}
+        initialSelectedItem={red}
+        newItemTransform={transform}
+        onItemCreated={item => {
+          created(item);
+          setItems(old => [...old, item]);
+        }}
+        stateReducer={(state, action) =>
+          action.changes.selectedItem !== state.selectedItem
+            ? { selectedItem: state.selectedItem, inputValue: 'Custom text' }
+            : action.changes
+        }
+      />
+    );
+  }
+  render(<Harness />);
+  const input = screen.getByRole('combobox');
+  await userEvent.clear(input);
+  await userEvent.type(input, 'Blue');
+  await userEvent.click(
+    await screen.findByRole('option', { name: 'Create "Blue"' })
+  );
+  expect(transform).toHaveBeenCalledTimes(1);
+  expect(created).toHaveBeenCalledTimes(1);
+  expect(created).toHaveBeenCalledWith({ label: 'Blue', value: 'blue' });
+  expect(input).toHaveValue('Custom text');
+});
+
+it.each(['legacy', 'native'])(
+  'allows existing-item selection with disableCreateItem through %s',
+  async api => {
+    const created = jest.fn();
+    const reducer = (_state, action) => action.changes;
+    render(
+      <Combobox
+        labelText="Existing selection"
+        items={['Red', 'Green']}
+        initialSelectedItem="Red"
+        disableCreateItem
+        onItemCreated={created}
+        {...(api === 'native'
+          ? { downshift: { combobox: { stateReducer: reducer } } }
+          : { stateReducer: reducer })}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Green');
+    expect(
+      screen.queryByRole('option', { name: /Create/ })
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Green', exact: true })
+    );
+    expect(input).toHaveValue('Green');
+    expect(created).not.toHaveBeenCalled();
+  }
+);
+
+it.each(['click', 'Enter'])(
+  'preserves an action-specific legacy Create selection veto by %s',
+  async activation => {
+    const created = jest.fn();
+    const seen = [];
+    const vetoType =
+      activation === 'click'
+        ? useCombobox.stateChangeTypes.ItemClick
+        : useCombobox.stateChangeTypes.InputKeyDownEnter;
+    function Harness() {
+      const [items, setItems] = React.useState(['Red']);
+      return (
+        <Combobox
+          labelText="Action veto"
+          items={items}
+          initialSelectedItem="Red"
+          onItemCreated={item => {
+            created(item);
+            setItems(old => [...old, item]);
+          }}
+          stateReducer={(state, action) => {
+            if (action.type === vetoType) {
+              seen.push(action.changes.selectedItem);
+              return { ...action.changes, selectedItem: state.selectedItem };
+            }
+            return action.changes;
+          }}
+        />
+      );
+    }
+    render(<Harness />);
+    const input = screen.getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Blue');
+    if (activation === 'click')
+      await userEvent.click(
+        await screen.findByRole('option', { name: 'Create "Blue"' })
+      );
+    else await userEvent.keyboard('{Enter}');
+    expect(created).toHaveBeenCalledTimes(1);
+    expect(created).toHaveBeenCalledWith('Blue');
+    expect(seen).toContain('Blue');
+    expect(input).toHaveValue('Red');
+  }
+);
+
+it.each(['ItemClick', 'InputKeyDownEnter'])(
+  'keeps origin callback/type/index under StrictMode for %s',
+  async activation => {
+    const actions = [];
+    const callback = jest.fn();
+    render(
+      React.createElement(
+        React.StrictMode,
+        null,
+        React.createElement(Combobox, {
+          labelText: 'Strict color',
+          items: ['Red', 'Black'],
+          initialSelectedItem: 'Red',
+          onSelectedItemChange: callback,
+          stateReducer(state, action) {
+            actions.push(action);
+            return action.changes;
+          },
+        })
+      )
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Bl');
+    const option = await screen.findByRole('option', { name: 'Create "Bl"' });
+    if (activation === 'ItemClick') await userEvent.click(option);
+    else await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(input).toHaveValue('Bl');
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: useCombobox.stateChangeTypes[activation],
+          index: 1,
+          changes: expect.objectContaining({ selectedItem: 'Bl' }),
+        }),
+      ])
+    );
+    expect(callback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: useCombobox.stateChangeTypes[activation],
+        selectedItem: 'Bl',
+      })
+    );
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Red');
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Red', exact: true })
+    );
+    expect(input).toHaveValue('Red');
+    expect(callback).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: useCombobox.stateChangeTypes.ItemClick,
+        selectedItem: 'Red',
+      })
+    );
+  }
+);
+it.each(['ItemClick', 'InputKeyDownEnter'])(
+  'keeps %s veto with StrictMode and transitioned item owner',
+  async activation => {
+    const created = jest.fn();
+    const actions = [];
+    function Harness() {
+      const [items, setItems] = React.useState(['Red', 'Black']);
+      return React.createElement(Combobox, {
+        labelText: 'Transition colors',
+        items,
+        initialSelectedItem: 'Red',
+        onItemCreated(item) {
+          created(item);
+          React.startTransition(() => setItems(old => [...old, item]));
+        },
+        stateReducer(state, action) {
+          actions.push(action);
+          return action.type === useCombobox.stateChangeTypes[activation]
+            ? { ...action.changes, selectedItem: state.selectedItem }
+            : action.changes;
+        },
+      });
+    }
+    render(
+      React.createElement(React.StrictMode, null, React.createElement(Harness))
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Bl');
+    await screen.findByRole('option', { name: 'Create "Bl"' });
+    if (activation === 'ItemClick')
+      await userEvent.click(
+        screen.getByRole('option', { name: 'Create "Bl"' })
+      );
+    else await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(created).toHaveBeenCalledTimes(1);
+    expect(created).toHaveBeenCalledWith('Bl');
+    expect(input).toHaveValue('Red');
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: useCombobox.stateChangeTypes[activation],
+          index: 1,
+          changes: expect.objectContaining({ selectedItem: 'Bl' }),
+        }),
+      ])
+    );
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Bl');
+    expect(
+      await screen.findByRole('option', { name: 'Bl', exact: true })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('option', { name: /Create/ })
+    ).not.toBeInTheDocument();
+  }
+);
+
+describe.each([false, true])(
+  'Escape after an edited query, disableCreateItem=%s',
+  disableCreateItem => {
+    it.each(['legacy-partial', 'legacy-spread', 'native-coherent'])(
+      'restores a retained selection after clearing text, Escape and blur through %s',
+      async api => {
+        const reducer = (state, action) => {
+          if (api === 'native-coherent') {
+            return action.changes.selectedItem !== state.selectedItem
+              ? {
+                  ...action.changes,
+                  selectedItem: state.selectedItem,
+                  inputValue: state.selectedItem ?? '',
+                }
+              : action.changes;
+          }
+          return {
+            ...(api === 'legacy-spread' ? action.changes : {}),
+            selectedItem: state.selectedItem,
+          };
+        };
+        render(
+          <Combobox
+            labelText="Escape with retained selection"
+            defaultItems={['Red']}
+            initialSelectedItem="Red"
+            disableCreateItem={disableCreateItem}
+            {...(api === 'native-coherent'
+              ? { downshift: { combobox: { stateReducer: reducer } } }
+              : { stateReducer: reducer })}
+          />
+        );
+        const input = screen.getByRole('combobox');
+        await userEvent.clear(input);
+        expect(input).toHaveValue('');
+        await userEvent.keyboard('{Escape}');
+        await userEvent.tab();
+        expect(input).toHaveValue('Red');
+      }
+    );
+    it('keeps the agreed Escape clearing behavior when no reducer vetoes selection', async () => {
+      const selected = jest.fn();
+      render(
+        <Combobox
+          labelText="Ordinary Escape"
+          defaultItems={['Red']}
+          initialSelectedItem="Red"
+          disableCreateItem={disableCreateItem}
+          onSelectedItemChange={selected}
+        />
+      );
+      const input = screen.getByRole('combobox');
+      await userEvent.clear(input);
+      await userEvent.keyboard('{Escape}');
+      await userEvent.tab();
+      expect(input).toHaveValue('');
+      expect(selected).toHaveBeenCalledWith(
+        expect.objectContaining({ selectedItem: null })
+      );
+    });
+  }
+);
+
+it.each([false, true])(
+  'discards an edited query on Escape when a partial veto retains Red, disabled=%s',
+  async disableCreateItem => {
+    render(
+      <Combobox
+        labelText="Discard query"
+        defaultItems={['Red']}
+        initialSelectedItem="Red"
+        disableCreateItem={disableCreateItem}
+        stateReducer={state => ({ selectedItem: state.selectedItem })}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Blue');
+    expect(input).toHaveValue('Blue');
+    await userEvent.keyboard('{Escape}');
+    expect(input).toHaveValue('Red');
+    await userEvent.tab();
+    expect(input).toHaveValue('Red');
+  }
+);
+
+it.each(['legacy', 'native'])(
+  'preserves explicit Escape input text from a %s reducer',
+  async api => {
+    const escapeType =
+      api === 'native'
+        ? upstreamCombobox.stateChangeTypes.InputKeyDownEscape
+        : useCombobox.stateChangeTypes.InputKeyDownEscape;
+    const reducer = (state, action) =>
+      action.type === escapeType
+        ? {
+            ...action.changes,
+            selectedItem: state.selectedItem,
+            inputValue: 'Custom text',
+          }
+        : action.changes;
+    render(
+      <Combobox
+        labelText="Custom Escape"
+        defaultItems={['Red']}
+        initialSelectedItem="Red"
+        {...(api === 'native'
+          ? { downshift: { combobox: { stateReducer: reducer } } }
+          : { stateReducer: reducer })}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.tab();
+    expect(input).toHaveValue('Custom text');
+  }
+);
+
+describe.each([false, true])(
+  'whole-query replacement after disabled options, multi=%s',
+  isMulti => {
+    it.each([
+      [false, false],
+      [false, true],
+      [true, false],
+      [true, true],
+    ])(
+      'highlights the enabled result before Enter, native=%s create=%s',
+      async (native, create) => {
+        const created = jest.fn();
+        const submitted = jest.fn(event => event.preventDefault());
+        const target = create ? 'Amber' : 'Blue';
+        function Harness() {
+          const [items, setItems] = React.useState([
+            { label: 'Red', value: 'red', disabled: true },
+            { label: 'Green', value: 'green', disabled: true },
+            ...(!create ? [{ label: 'Blue', value: 'blue' }] : []),
+          ]);
+          return (
+            <form onSubmit={submitted}>
+              <Combobox
+                labelText="Filtered disabled options"
+                isMulti={isMulti}
+                items={items}
+                disableCreateItem={!create}
+                newItemTransform={item => ({
+                  label: item.value,
+                  value: item.value.toLowerCase(),
+                })}
+                onItemCreated={item => {
+                  created(item);
+                  setItems(old => [...old, item]);
+                }}
+                {...(native ? { downshift: { combobox: {} } } : {})}
+              />
+              <button type="submit">Submit filter form</button>
+            </form>
+          );
+        }
+        render(<Harness />);
+        const input = screen.getByRole('combobox');
+        act(() => input.focus());
+        fireEvent.change(input, { target: { value: target } });
+        const option = await screen.findByRole('option', {
+          name: create ? 'Create "Amber"' : 'Blue',
+          exact: true,
+        });
+        expect(option).toHaveAttribute('aria-disabled', 'false');
+        expect(option).toHaveAttribute('data-highlighted', 'true');
+        await userEvent.keyboard('{Enter}');
+        expect(submitted).not.toHaveBeenCalled();
+        if (isMulti)
+          expect(
+            screen.getByRole('button', { name: 'clear item ' + target })
+          ).toBeInTheDocument();
+        else expect(input).toHaveValue(target);
+        if (create) {
+          expect(created).toHaveBeenCalledTimes(1);
+          expect(created).toHaveBeenCalledWith({
+            label: 'Amber',
+            value: 'amber',
+          });
+        } else expect(created).not.toHaveBeenCalled();
+      }
+    );
+  }
+);
+
+it.each([false, true])(
+  'keeps the native reducer final when default filtering requests a highlight, multi=%s',
+  async isMulti => {
+    const submitted = jest.fn(event => event.preventDefault());
+    const reducer = jest.fn((_state, action) => ({
+      ...action.changes,
+      highlightedIndex: -1,
+    }));
+    render(
+      <form onSubmit={submitted}>
+        <Combobox
+          labelText="Native filter veto"
+          isMulti={isMulti}
+          items={[
+            { label: 'Red', value: 'red', disabled: true },
+            { label: 'Blue', value: 'blue' },
+          ]}
+          disableCreateItem
+          downshift={{ combobox: { stateReducer: reducer } }}
+        />
+        <button type="submit">Submit native filter</button>
+      </form>
+    );
+    const input = screen.getByRole('combobox');
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: 'Blue' } });
+    const option = await screen.findByRole('option', {
+      name: 'Blue',
+      exact: true,
+    });
+    await waitFor(() =>
+      expect(reducer).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          type: upstreamCombobox.stateChangeTypes.FunctionSetHighlightedIndex,
+          changes: expect.objectContaining({ highlightedIndex: 0 }),
+          props: expect.objectContaining({
+            items: [expect.objectContaining({ label: 'Blue' })],
+          }),
+        })
+      )
+    );
+    expect(option).toHaveAttribute('data-highlighted', 'false');
+    await userEvent.keyboard('{Enter}');
+    expect(submitted).toHaveBeenCalledTimes(1);
+  }
+);
+
+it.each([false, true])(
+  'does not invent an active option for an empty filter result, multi=%s',
+  async isMulti => {
+    const submitted = jest.fn(event => event.preventDefault());
+    const created = jest.fn();
+    render(
+      <form onSubmit={submitted}>
+        <Combobox
+          labelText="Empty filtered result"
+          isMulti={isMulti}
+          items={['Red']}
+          disableCreateItem
+          onItemCreated={created}
+        />
+        <button type="submit">Submit empty filter</button>
+      </form>
+    );
+    const input = screen.getByRole('combobox');
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: 'Missing' } });
+    await userEvent.keyboard('{Enter}');
+    expect(submitted).toHaveBeenCalledTimes(1);
+    expect(created).not.toHaveBeenCalled();
+  }
+);
+
+it.each([false, true])(
+  'leaves the legacy custom filter owner in control of highlight, multi=%s',
+  async isMulti => {
+    const submitted = jest.fn(event => event.preventDefault());
+    const blue = { label: 'Blue', value: 'blue' };
+    render(
+      <form onSubmit={submitted}>
+        <Combobox
+          labelText="Custom filtered result"
+          isMulti={isMulti}
+          items={[{ label: 'Red', value: 'red', disabled: true }, blue]}
+          disableCreateItem
+          onInputValueChange={(_changes, updateInputItems) =>
+            updateInputItems([blue])
+          }
+        />
+        <button type="submit">Submit custom filter</button>
+      </form>
+    );
+    const input = screen.getByRole('combobox');
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: 'Blue' } });
+    const option = await screen.findByRole('option', {
+      name: 'Blue',
+      exact: true,
+    });
+    expect(option).toHaveAttribute('data-highlighted', 'false');
+    await userEvent.keyboard('{Enter}');
+    expect(submitted).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    if (isMulti)
+      expect(
+        screen.getByRole('button', { name: 'clear item Blue' })
+      ).toBeInTheDocument();
+    else expect(input).toHaveValue('Blue');
+  }
+);
+
+describe.each([false, true])(
+  'opening past disabled edges, multi=%s',
+  isMulti => {
+    it.each([
+      [false, 'ArrowDown'],
+      [true, 'ArrowDown'],
+      [false, 'ArrowUp'],
+      [true, 'ArrowUp'],
+    ])(
+      'highlights an available option before Enter, native=%s key=%s',
+      async (native, key) => {
+        const submitted = jest.fn(event => event.preventDefault());
+        const target = key === 'ArrowDown' ? 'Blue' : 'Yellow';
+        render(
+          <form onSubmit={submitted}>
+            <Combobox
+              labelText="Open disabled edges"
+              isMulti={isMulti}
+              disableCreateItem
+              defaultItems={[
+                { label: 'Red', value: 'red', disabled: true },
+                { label: 'Blue', value: 'blue' },
+                { label: 'Yellow', value: 'yellow' },
+                { label: 'Green', value: 'green', disabled: true },
+              ]}
+              {...(native ? { downshift: { combobox: {} } } : {})}
+            />
+            <button type="submit">Submit opening form</button>
+          </form>
+        );
+        const input = screen.getByRole('combobox');
+        act(() => input.focus());
+        await userEvent.keyboard(`{${key}}`);
+        expect(
+          screen.getByRole('option', { name: target, exact: true })
+        ).toHaveAttribute('data-highlighted', 'true');
+        await userEvent.keyboard('{Enter}');
+        expect(submitted).not.toHaveBeenCalled();
+        if (isMulti)
+          expect(
+            screen.getByRole('button', { name: 'clear item ' + target })
+          ).toBeInTheDocument();
+        else expect(input).toHaveValue(target);
+      }
+    );
+  }
+);
+
+it.each([
+  ['pointer', {}, 'click'],
+  ['Option+Down', {}, 'option-down'],
+  ['default index', { defaultHighlightedIndex: -1 }, 'ArrowDown'],
+  ['initial index', { initialHighlightedIndex: -1 }, 'ArrowUp'],
+  ['controlled index', { highlightedIndex: -1 }, 'ArrowDown'],
+  [
+    'native reducer',
+    {
+      stateReducer: (_state, action) => ({
+        ...action.changes,
+        highlightedIndex: -1,
+      }),
+    },
+    'ArrowDown',
+  ],
+])(
+  'preserves intentional no highlight on opening: %s',
+  async (_name, options, opening) => {
+    render(
+      <Combobox
+        labelText="Opening policy"
+        disableCreateItem
+        defaultItems={[
+          { label: 'Red', value: 'red', disabled: true },
+          { label: 'Blue', value: 'blue' },
+          { label: 'Green', value: 'green', disabled: true },
+        ]}
+        {...(options.stateReducer
+          ? { downshift: { combobox: options } }
+          : options)}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    if (opening === 'click') await userEvent.click(input);
+    else {
+      act(() => input.focus());
+      await userEvent.keyboard(
+        opening === 'option-down' ? '{Alt>}{ArrowDown}{/Alt}' : `{${opening}}`
+      );
+    }
+    expect(screen.getByRole('listbox')).toBeVisible();
+    expect(
+      screen
+        .getAllByRole('option')
+        .every(option => option.getAttribute('data-highlighted') !== 'true')
+    ).toBe(true);
+  }
+);
+
+it('keeps opening selection when a selected item exists', async () => {
+  const items = [
+    { label: 'Red', value: 'red', disabled: true },
+    { label: 'Blue', value: 'blue' },
+  ];
+  render(
+    <Combobox
+      labelText="Selected opening"
+      disableCreateItem
+      defaultItems={items}
+      initialSelectedItem={items[1]}
+    />
+  );
+  act(() => screen.getByRole('combobox').focus());
+  await userEvent.keyboard('{ArrowDown}');
+  expect(screen.getByRole('option', { name: /Blue/ })).toHaveAttribute(
+    'data-highlighted',
+    'true'
+  );
+});
+
+it('keeps no active option when every item is disabled on keyboard opening', async () => {
+  const submitted = jest.fn(event => event.preventDefault());
+  render(
+    <form onSubmit={submitted}>
+      <Combobox
+        labelText="All disabled opening"
+        disableCreateItem
+        defaultItems={[
+          { label: 'Red', value: 'red', disabled: true },
+          { label: 'Green', value: 'green', disabled: true },
+        ]}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+  act(() => screen.getByRole('combobox').focus());
+  await userEvent.keyboard('{ArrowDown}{Enter}');
+  expect(submitted).toHaveBeenCalledTimes(1);
+});

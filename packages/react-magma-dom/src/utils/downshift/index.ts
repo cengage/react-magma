@@ -682,6 +682,16 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
   const hookItems = props.isCreateOption
     ? props.items.filter(item => !props.isCreateOption(item))
     : props.items;
+  const legacyCreation = React.useRef<{
+    item: Item;
+    index: number;
+    type: UseComboboxStateChangeTypes;
+  }>();
+
+  // Keep origin metadata through reducer replays, then release it on commit.
+  React.useEffect(() => {
+    legacyCreation.current = undefined;
+  });
   const last = React.useRef<{
     state: SelectionState<Item>;
     type: UseComboboxStateChangeTypes;
@@ -739,7 +749,15 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
     scrollIntoView: props.scrollIntoView ?? scrollHighlightedItem,
     stateReducer(state, action: UpstreamComboboxAction<Item>) {
       const modernType = modernComboboxType(action.type);
-      const type = comboboxType(action.type) as UseComboboxStateChangeTypes;
+      const origin =
+        action.type ===
+          useDownshiftCombobox.stateChangeTypes.FunctionSelectItem &&
+        legacyCreation.current?.item === action.changes.selectedItem
+          ? legacyCreation.current
+          : undefined;
+      const type =
+        origin?.type ??
+        (comboboxType(action.type) as UseComboboxStateChangeTypes);
       const next = navigate(
         state,
         {
@@ -756,6 +774,32 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
         true,
         action.altKey
       );
+
+      // v9 checks only the boundary item on keyboard opening; v5 skipped
+      // disabled options. Preserve explicit no-highlight and pointer opening.
+      if (
+        !state.isOpen &&
+        next.isOpen &&
+        next.highlightedIndex === -1 &&
+        (state.selectedItem === null || state.selectedItem === undefined) &&
+        props.initialHighlightedIndex !== -1 &&
+        props.defaultHighlightedIndex !== -1 &&
+        (action.type ===
+          useDownshiftCombobox.stateChangeTypes.InputKeyDownArrowUp ||
+          (action.type ===
+            useDownshiftCombobox.stateChangeTypes.InputKeyDownArrowDown &&
+            !action.altKey))
+      ) {
+        const enabled = props.items
+          .map((_item, index) => index)
+          .filter(index => !props.isItemDisabled?.(props.items[index], index));
+
+        next.highlightedIndex =
+          action.type ===
+          useDownshiftCombobox.stateChangeTypes.InputKeyDownArrowUp
+            ? (enabled.pop() ?? -1)
+            : (enabled[0] ?? -1);
+      }
       const proposal = {
         ...next,
         ...props.internalStateReducer?.(state, { ...action, changes: next }),
@@ -782,6 +826,7 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
         const legacyState = legacyComboboxState(state);
         const legacyAction = {
           ...action,
+          ...(origin && { index: origin.index }),
           type,
           modernType,
           changes: legacyComboboxState(proposal),
@@ -798,11 +843,31 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
             changes: userChanges,
           }) ?? userChanges;
 
+        // Partial legacy results patch the proposed Magma state, including
+        // blur/reset policies. Native results above still patch prior state.
         reduced = {
-          ...next,
+          ...proposal,
           ...user,
-          inputValue: user.inputValue ?? next.inputValue,
+          inputValue: user.inputValue ?? proposal.inputValue,
         };
+      }
+      // A rejected single-value commit must not display the rejected label.
+      // Query edits are independent; native reducers above retain full control.
+      if (
+        props.internalStateReducer &&
+        (action.type === useDownshiftCombobox.stateChangeTypes.ItemClick ||
+          action.type ===
+            useDownshiftCombobox.stateChangeTypes.InputKeyDownEnter ||
+          action.type ===
+            useDownshiftCombobox.stateChangeTypes.InputKeyDownEscape ||
+          (props.resolveCreatedItem &&
+            action.type ===
+              useDownshiftCombobox.stateChangeTypes.FunctionSelectItem)) &&
+        proposal.selectedItem !== state.selectedItem &&
+        reduced.selectedItem === state.selectedItem &&
+        reduced.inputValue === proposal.inputValue
+      ) {
+        reduced.inputValue = stringify(state.selectedItem, props.itemToString);
       }
       const modernChanges = props.selectionStateReducer?.(state, {
         ...action,
@@ -851,7 +916,11 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
   useA11yMessage(props, result, false, !!native?.getA11yStatusMessage);
   useScrollOnOpen(props, result);
 
-  function commitCreatedItem(index: number, event: React.SyntheticEvent) {
+  function commitCreatedItem(
+    index: number,
+    event: React.SyntheticEvent,
+    type: UseComboboxStateChangeTypes
+  ) {
     if (
       !props.resolveCreatedItem ||
       index < 0 ||
@@ -870,6 +939,14 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
     event.preventDefault();
     result.setHighlightedIndex(-1);
     result.closeMenu();
+    if (
+      !native?.stateReducer &&
+      (props.userStateReducer || props.stateReducer)
+    ) {
+      // Legacy reducers keep the original activation type; native reducers
+      // continue to receive the actual Downshift function action.
+      legacyCreation.current = { item: creation.item, index, type };
+    }
     result.selectItem(creation.item);
   }
 
@@ -894,7 +971,8 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
           if (!itemActionPrevented(event)) {
             commitCreatedItem(
               itemProps?.index ?? props.items.indexOf(itemProps?.item),
-              event
+              event,
+              UseComboboxStateChangeTypes.ItemClick
             );
           }
         },
@@ -910,10 +988,15 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
             inputProps?.onKeyDown?.(event);
             if (
               event.key === 'Enter' &&
+              event.which !== 229 &&
               result.isOpen &&
               !itemActionPrevented(event)
             ) {
-              commitCreatedItem(result.highlightedIndex, event);
+              commitCreatedItem(
+                result.highlightedIndex,
+                event,
+                UseComboboxStateChangeTypes.InputKeyDownEnter
+              );
             }
           },
         }),
@@ -964,12 +1047,6 @@ export function useMultipleSelection<Item>(
   const { native, environment: legacyEnvironment, ...hookProps } = props;
   // Public components have already resolved one environment for all their hooks.
   const suppliedEnvironment = legacyEnvironment ?? native?.environment;
-  const previous = React.useRef(
-    props.selectedItems ??
-      props.initialSelectedItems ??
-      props.defaultSelectedItems ??
-      []
-  );
 
   function typeOf(type: string) {
     const name = actionName(
@@ -1018,30 +1095,10 @@ export function useMultipleSelection<Item>(
             ...changes,
             type: typeOf(changes.type),
           }),
-    getA11yStatusMessage(state) {
-      if (native?.getA11yStatusMessage) {
-        previous.current = state.selectedItems;
-
-        return native.getA11yStatusMessage(state);
-      }
-      const removed = previous.current.find(
-        item => !state.selectedItems.includes(item)
-      );
-      const message =
-        removed !== undefined && props.getA11yRemovalMessage
-          ? props.getA11yRemovalMessage({
-              itemToString: item => stringify(item, props.itemToString),
-              resultCount: state.selectedItems.length,
-              removedSelectedItem: removed,
-              activeSelectedItem: state.selectedItems[state.activeIndex],
-              activeIndex: state.activeIndex,
-            })
-          : '';
-
-      previous.current = state.selectedItems;
-
-      return props.multipleA11yStatusMessage?.(state) ?? message;
-    },
+    // v5 removal messages were deliberately disabled by Magma. Do not revive
+    // that callback as a second publisher during the v9 migration.
+    getA11yStatusMessage:
+      native?.getA11yStatusMessage ?? props.multipleA11yStatusMessage,
   });
 }
 useMultipleSelection.stateChangeTypes = UseMultipleSelectionStateChangeTypes;

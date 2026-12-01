@@ -549,9 +549,11 @@ describe('MultiSelect', () => {
 
     await userEvent.click(getByLabelText(/reset selection/i));
 
-    expect(
-      getByText('Label has been cleared. Red, Blue were removed')
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        getByText('Label has been cleared. Red, Blue were removed')
+      ).toBeInTheDocument();
+    });
   });
 
   it('should announce clearing single selected item', async () => {
@@ -567,7 +569,9 @@ describe('MultiSelect', () => {
 
     await userEvent.click(getByLabelText(/reset selection/i));
 
-    expect(getByText('Label has been cleared')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(getByText('Red has been removed')).toBeInTheDocument();
+    });
   });
 
   it('should allow for the removal of selected items with the keyboard', async () => {
@@ -1096,4 +1100,126 @@ describe('MultiSelect', () => {
       expect(onKeyUp).toHaveBeenCalled();
     });
   });
+});
+
+describe('MultiSelect retained option announcements', () => {
+  it.each([false, true])(
+    'does not announce a retained relabeled value as removed (explicit key=%s)',
+    async explicitKey => {
+      const oldItem = { value: 'red', label: 'Red' };
+      const newItem = { value: 'red', label: 'Crimson' };
+      const common = {
+        isMulti: true,
+        labelText: 'Color',
+        ...(explicitKey && { itemToKey: item => item?.value }),
+      };
+      const { rerender, getByText, queryByText } = render(
+        <MultiSelect {...common} items={[oldItem]} selectedItems={[oldItem]} />
+      );
+
+      jest.useFakeTimers();
+      try {
+        rerender(
+          <MultiSelect
+            {...common}
+            items={[newItem]}
+            selectedItems={[newItem]}
+          />
+        );
+        act(() => jest.advanceTimersByTime(250));
+        expect(
+          getByText('Crimson', { selector: 'button' })
+        ).toBeInTheDocument();
+        expect(queryByText('Red has been removed')).not.toBeInTheDocument();
+      } finally {
+        jest.useRealTimers();
+      }
+    }
+  );
+
+  it('preserves label identity for recreated custom selected objects', () => {
+    const oldItem = { name: 'Red' };
+    const newItem = { name: 'Red' };
+    const common = {
+      isMulti: true,
+      labelText: 'Color',
+      itemToString: item => item?.name || '',
+    };
+    const { rerender, getByText, queryByText } = render(
+      <MultiSelect {...common} items={[oldItem]} selectedItems={[oldItem]} />
+    );
+
+    jest.useFakeTimers();
+    try {
+      rerender(
+        <MultiSelect {...common} items={[newItem]} selectedItems={[newItem]} />
+      );
+      act(() => jest.advanceTimersByTime(250));
+      expect(getByText('Red', { selector: 'button' })).toBeInTheDocument();
+      expect(queryByText('Red has been removed')).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+it('uses an explicit item key before the default value for removal identity', () => {
+  const oldItem = { id: 'retained', value: 'red', label: 'Red' };
+  const newItem = { id: 'retained', value: 'crimson', label: 'Crimson' };
+  const common = {
+    isMulti: true,
+    labelText: 'Color',
+    itemToKey: item => item?.id,
+  };
+  const { rerender, getByText, queryByText } = render(
+    <MultiSelect {...common} items={[oldItem]} selectedItems={[oldItem]} />
+  );
+
+  jest.useFakeTimers();
+  try {
+    rerender(
+      <MultiSelect {...common} items={[newItem]} selectedItems={[newItem]} />
+    );
+    act(() => jest.advanceTimersByTime(250));
+    expect(getByText('Crimson', { selector: 'button' })).toBeInTheDocument();
+    expect(queryByText('Red has been removed')).not.toBeInTheDocument();
+
+    rerender(<MultiSelect {...common} items={[newItem]} selectedItems={[]} />);
+    act(() => jest.advanceTimersByTime(250));
+    expect(getByText('Crimson has been removed')).toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('announces one removed occurrence when standard options share a value', () => {
+  const red = { value: 'same', label: 'Red' };
+  const crimson = { value: 'same', label: 'Crimson' };
+  const items = [red, crimson];
+  const { rerender, getByText, queryByText } = render(
+    <MultiSelect
+      isMulti
+      labelText="Color"
+      items={items}
+      selectedItems={items}
+    />
+  );
+
+  jest.useFakeTimers();
+  try {
+    rerender(
+      <MultiSelect
+        isMulti
+        labelText="Color"
+        items={items}
+        selectedItems={[crimson]}
+      />
+    );
+    act(() => jest.advanceTimersByTime(250));
+    expect(getByText('Crimson', { selector: 'button' })).toBeInTheDocument();
+    expect(getByText('Red has been removed')).toBeInTheDocument();
+    expect(queryByText('Crimson has been removed')).not.toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
 });

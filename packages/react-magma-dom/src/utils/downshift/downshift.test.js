@@ -230,7 +230,7 @@ describe('nullable modern state and legacy announcements', () => {
     jest.useRealTimers();
   });
 
-  it('reconstructs the removed-item callback without losing its item', () => {
+  it('keeps the deliberately disabled legacy removal callback silent', () => {
     const getA11yRemovalMessage = jest.fn(() => 'removed');
     const { result } = renderHook(() => {
       const hook = useMultipleSelection({
@@ -243,15 +243,7 @@ describe('nullable modern state and legacy announcements', () => {
     });
 
     act(() => result.current.removeSelectedItem('Alpha'));
-    expect(getA11yRemovalMessage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        removedSelectedItem: 'Alpha',
-        resultCount: 1,
-        activeIndex: -1,
-        activeSelectedItem: undefined,
-        itemToString: expect.any(Function),
-      })
-    );
+    expect(getA11yRemovalMessage).not.toHaveBeenCalled();
     expect(result.current.selectedItems).toEqual(['Beta']);
   });
 });

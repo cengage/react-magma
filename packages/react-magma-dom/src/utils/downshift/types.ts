@@ -300,7 +300,7 @@ export interface UseMultipleSelectionProps<Item> {
   defaultSelectedItems?: Item[];
   itemToString?: (item: Item) => string;
   itemToKey?: (item: Item | null) => unknown;
-  /** @deprecated Use downshift.multipleSelection.getA11yStatusMessage, or onStateChange with your own aria-live region. Compute the removed item from previous/current selectedItems. Removed in a future major. */
+  /** @deprecated Intentionally not invoked, matching Magma v5 behavior. Use downshift.multipleSelection.getA11yStatusMessage to override the default Magma removal formatter. Removed in a future major. */
   getA11yRemovalMessage?: (options: A11yRemovalMessage<Item>) => string;
   /** @deprecated Use downshift.multipleSelection.getA11yStatusMessage. */
   multipleA11yStatusMessage?: (

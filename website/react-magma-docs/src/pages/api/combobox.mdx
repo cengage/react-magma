@@ -85,15 +85,53 @@ Use `DownshiftSelectStateChangeTypes`, `DownshiftComboboxStateChangeTypes`, and 
 />
 ```
 
-An explicitly supplied native status callback owns that hook's announcements and replaces its legacy fallback. For chip removals, the multiple-selection status callback also replaces Magma's legacy removal/clear announcement. Without a native status callback the existing announcements remain. Return `''` on the state transition you want to silence.
+An explicitly supplied native status callback owns that hook's announcements and replaces its fallback. Multi components provide Magma's localized removal text to Downshift 9's publisher by default. Messages describe accepted changes to `selectedItems`, including keyboard and controlled-prop removals; a rejected controlled update produces no removal message. Removing several items names all removed items. This also works without `isClearable`. `downshift.multipleSelection.getA11yStatusMessage` replaces this formatter; return `''` to silence it. The deprecated `getA11yRemovalMessage` remains accepted for source compatibility but is intentionally not invoked, matching Magma's pre-migration suppression of this callback.
 
-Single components and multi components with only one native status callback use Downshift's publisher. Changing or removing that callback does not cancel a message already queued upstream. When a multi component supplies both native status callbacks, Magma coordinates their text in one local live region with a 200 ms debounce: Downshift's shared timer would otherwise let silent menu cleanup cancel the chip message. The latest meaningful message wins; an empty message cancels pending text from its own hook, without discarding the other hook's pending text. A later silent batch clears published text, and published text also clears after 500 ms. Callbacks still receive their original v9 states. Changing the document, removing either callback, or unmounting cancels the local queue and removes its region. Exact screen-reader speech depends on the browser and screen reader and should be verified manually; DOM accessibility checks alone do not establish the spoken output.
+Single components use Downshift's publisher for an explicitly supplied native status callback. Multi components use it for chip messages when no native menu status callback is supplied. Legacy menu status and selection messages retain Magma's compatibility live region. Changing or removing a callback does not cancel a message already queued upstream. When a multi component supplies a native menu status callback, Magma coordinates its text with the effective multiple-selection formatter in one local live region with a 200 ms debounce: Downshift's shared timer would otherwise let silent menu cleanup cancel the chip message. The latest meaningful message wins; an empty message cancels pending text from its own hook, without discarding the other hook's pending text. A later silent batch clears published text, and published text also clears after 500 ms. Callbacks still receive their original v9 states. Changing the document, removing the native menu callback, or unmounting cancels the local queue and removes its region. Exact screen-reader speech depends on the browser and screen reader and should be verified manually; DOM accessibility checks alone do not establish the spoken output.
+
+Single-component clear announcements describe an accepted clear. If a reducer vetoes clearing or controlled selection remains unchanged, no successful-clear message is published. Multi removal messages use stable option identity, so changing a standard option's label while retaining its value does not announce a removal.
 
 Replaced legacy forms are deprecated with their specific migration target; unchanged props remain current. Existing exported legacy types remain available for annotated consumers. Native option-container types are exported as `SelectDownshiftOptions`, `MultiSelectDownshiftOptions`, `ComboboxDownshiftOptions`, and `MultiComboboxDownshiftOptions`; callbacks are contextually inferred from v9. Legacy removal will require a separate major release; no removal date is set.
 
 When adopting the native combobox group, selecting a Create option by mouse or Enter resolves it through `newItemTransform` before dispatching the real v9 selection action. Native selection callbacks, status callbacks, and reducer selection state receive your actual `Item | null`, not Magma's private Create placeholder. Creation dispatches real v9 function actions for menu/highlight cleanup and selection; multi-selection may then clear its transient selection/input. These transitions use their actual exported action types; compare their exported constants rather than assuming a synthetic Create action or an ItemClick notification. `newItemTransform` and `onItemCreated` run once per activation, not on each typed character. Existing legacy-only creation remains supported. The native reducer’s `props.items` contains data items only. The appended Create action has its own visible menu index, so bounds-check `highlightedIndex` before using it to retrieve a data item. Arrow navigation skips disabled data items when reaching Create, and paging retains Downshift’s wrapping behavior.
 
 The old Magma `onInputValueChange(changes, updateInputItems)` can replace default filtering and keeps that behavior. The native `downshift.combobox.onInputValueChange(changes)` is an observer without the setter: Magma continues its default filtering/create handling. If both are passed, the native observer path wins and the old custom filtering callback is not invoked. Move any custom filtering to your controlled items/input strategy when adopting this callback. `onInputChange`, `onItemCreated`, and the other Magma-specific events remain independent.
+
+Default filtering highlights the first enabled result after the filtered list updates. This includes replacing the entire query or pasting text when earlier options were disabled, and applies to both single and multi Combobox. An enabled Create action remains keyboard-accessible. Enter keeps its existing form-submit behavior when no option is active. Explicit native reducer/controlled highlight decisions and legacy custom-filter ownership remain in control.
+
+Opening an empty Combobox by clicking the input does not automatically highlight an option, matching the previous version. Opening with ArrowDown highlights the first enabled option; ArrowUp highlights the last enabled option, skipping disabled items at the list edges. Existing selection, explicit no-highlight defaults, and native reducer/controlled highlight decisions retain control. Enter selects an active option; without one, the form may submit.
+
+### Rejecting a selection while allowing queries
+
+Typing a query does not commit a selection. The legacy `stateReducer` adapter restores the accepted item's label when a click or Enter proposes a different item, the reducer retains the previous `selectedItem`, and it leaves the proposed input text unchanged. Explicitly customized text remains under the reducer's control. The same rule applies when Escape proposes clearing the selection but the legacy reducer retains it: the input restores the retained item's label. Without a veto, Escape keeps its existing clearing behavior.
+
+Creation and selection are independent. In a single Combobox with a legacy `stateReducer`, activating Create by click or Enter creates the actual item through `newItemTransform` before proposing its selection to the reducer. If the reducer keeps the previous selection, the created item remains available and the input returns to the previous item's label, unless the reducer explicitly supplies different text. A partial legacy return such as `state => ({ selectedItem: state.selectedItem })` is supported. Legacy reducers receive the resolved item with the originating click/Enter type and option index, so action-specific selection vetoes keep working. Native reducers continue to receive the actual Downshift function-selection action. The Create label is not the selected value. With controlled `items`, update your list in `onItemCreated` to retain the item. With `defaultItems`, Magma retains it internally. Each activation transforms and creates at most once.
+
+Set `disableCreateItem` to remove the Create action and prevent creation; typing an unmatched query and pressing Enter does not create an item. Selecting existing items continues to work. Native reducers keep control of both selection and input text as described below.
+
+Native reducers retain Downshift's partial-result semantics and final control over both fields. Reject a commit by returning both the accepted item and its label; allow input-only changes while the user types:
+
+```tsx
+<Combobox
+  labelText="Colors"
+  items={['Red', 'Green']}
+  initialSelectedItem="Red"
+  downshift={{
+    combobox: {
+      stateReducer: (state, action) =>
+        action.changes.selectedItem !== state.selectedItem
+          ? {
+              ...action.changes,
+              selectedItem: state.selectedItem,
+              inputValue: state.selectedItem ?? '',
+            }
+          : action.changes,
+    },
+  }}
+/>
+```
+
+For object items, format the accepted item using your `itemToString`. A parent controlling `selectedItem` and `inputValue` must keep those props consistent too. This rule does not force the query to match the selection on each keystroke.
 
 ## Basic Usage
 

@@ -6,12 +6,13 @@ import { Environment, NativeMultipleSelectionOptions } from './types';
 /**
  * Downshift 9.5 shares one status debounce across hooks. A multi component's
  * selectItem(null) cleanup can therefore cancel its chip message with ''.
- * Coordinate only the dual-native case; callbacks still run in upstream effects.
+ * Coordinate menu and multiple status formatters; callbacks still run in upstream effects.
  */
 export function useMultiStatusMessages<MenuState, Item>(
   menu: ((state: MenuState) => string) | undefined,
   multiple: NativeMultipleSelectionOptions<Item>['getA11yStatusMessage'],
-  environment?: Environment
+  environment?: Environment,
+  ownership?: string
 ) {
   const id = useGenerateId();
   const enabled = !!menu && !!multiple;
@@ -53,7 +54,7 @@ export function useMultiStatusMessages<MenuState, Item>(
       region.current = undefined;
       element.remove();
     };
-  }, [enabled, ownerDocument, id]);
+  }, [enabled, ownerDocument, id, ownership]);
 
   function queue(source: 'menu' | 'multiple', text: string) {
     // Silence replaces this hook's pending message, never the other hook's.
