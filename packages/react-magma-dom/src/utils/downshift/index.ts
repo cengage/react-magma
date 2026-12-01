@@ -32,6 +32,8 @@ import {
   UseSelectState,
   UseSelectStateChangeTypes,
 } from './types';
+import { I18nContext } from '../../i18n';
+import { defaultI18n } from '../../i18n/default';
 
 export * from './types';
 
@@ -248,6 +250,9 @@ function useA11yMessage<Item>(
   isSelect = false,
   disabled = false
 ) {
+  const i18n = React.useContext(I18nContext);
+  const messages = isSelect ? i18n.select : i18n.combobox;
+  const defaults = isSelect ? defaultI18n.select : defaultI18n.combobox;
   const id = useGenerateId();
   const previous = React.useRef({ state, items: props.items });
   const mounted = React.useRef(false);
@@ -302,16 +307,31 @@ function useA11yMessage<Item>(
         if (props.getA11ySelectionMessage) {
           message = props.getA11ySelectionMessage(options);
         } else if (state.selectedItem) {
-          message = `${options.itemToString(state.selectedItem)} has been selected.`;
+          message = (
+            messages.itemSelectedAnnounce ??
+            defaults.itemSelectedAnnounce ??
+            ''
+          ).replace(/\{selectedItem\}/g, () =>
+            options.itemToString(state.selectedItem)
+          );
         }
       } else if (statusChanged) {
         if (props.getA11yStatusMessage) {
           message = props.getA11yStatusMessage(options);
         } else if (state.isOpen) {
           if (!options.resultCount) {
-            message = 'No results are available.';
+            message =
+              messages.noResultsAnnounce ?? defaults.noResultsAnnounce ?? '';
           } else if (options.resultCount !== options.previousResultCount) {
-            message = `${options.resultCount} result${options.resultCount === 1 ? ' is' : 's are'} available, use up and down arrow keys to navigate. Press ${isSelect ? 'Enter or Space Bar keys' : 'Enter key'} to select.`;
+            const key =
+              options.resultCount === 1
+                ? 'singleResultAnnounce'
+                : 'multipleResultsAnnounce';
+
+            message = (messages[key] ?? defaults[key] ?? '').replace(
+              /\{resultCount\}/g,
+              () => String(options.resultCount)
+            );
           }
         }
       }

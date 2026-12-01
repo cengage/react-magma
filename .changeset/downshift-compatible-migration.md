@@ -3,4 +3,4 @@
 'react-magma-docs': patch
 ---
 
-feat(Select,Combobox): upgrade to Downshift 9.5.0 with native API options and legacy API support.
+feat(Select,Combobox): support Downshift 9.5.0, legacy APIs, and localizable announcements.

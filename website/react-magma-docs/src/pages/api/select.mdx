@@ -885,6 +885,17 @@ Placeholders are specific keywords surrounded by curly braces.
 - `{labelText}` will be replaced with the comboboxes `labelText`.
 - `{selectedItem}` will be replaced by the current `itemToString` representation of the `selectedItem` of the `select`.
 
+The `select` group in the value passed to `I18nContext.Provider` supports these optional legacy fallback templates:
+
+| Key                       | Used for                                | Placeholders     |
+| ------------------------- | --------------------------------------- | ---------------- |
+| `itemSelectedAnnounce`    | Accepted selection                      | `{selectedItem}` |
+| `noResultsAnnounce`       | An open list with no results            | None             |
+| `singleResultAnnounce`    | A changed result count of one           | `{resultCount}`  |
+| `multipleResultsAnnounce` | A changed result count greater than one | `{resultCount}`  |
+
+Omitted or `undefined` keys retain the existing English defaults independently, so older localization objects remain valid. An empty string silences that fallback. These templates do not replace a supplied a11y callback: legacy callbacks, migration aliases, and an explicitly configured native status callback keep their existing precedence, including callbacks returning an empty string. The existing publisher, timing, and selection-over-status priority are unchanged. Changing only the context does not announce again or restart a pending message; subsequent state changes use the updated templates.
+
 Full example of <Link to="/api/internationalization">internationalization override options</Link>
 
 ```tsx
@@ -899,6 +910,10 @@ export function Example() {
         ...defaultI18n,
         select: {
           ...defaultI18n.select,
+          itemSelectedAnnounce: 'Chosen: {selectedItem}',
+          noResultsAnnounce: 'No matches',
+          singleResultAnnounce: '{resultCount} matching option',
+          multipleResultsAnnounce: '{resultCount} matching options',
           placeholder: 'Custom Select Placeholder...',
           clearIndicatorAriaLabel:
             'Click to reset selection for {labelText}. {selectedItem} is currently selected',

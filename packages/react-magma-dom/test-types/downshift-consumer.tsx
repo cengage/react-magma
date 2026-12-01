@@ -3,8 +3,10 @@ import * as React from 'react';
 import {
   Combobox,
   ComboboxProps,
+  defaultI18n,
   DownshiftSelectStateChangeTypes,
   DownshiftMultipleSelectionStateChangeTypes,
+  I18nInterface,
   MultiComboboxProps,
   MultiSelectProps,
   Select,
@@ -709,3 +711,51 @@ export const nativeMultiSelectProps: MultiSelectProps<
     },
   },
 };
+
+// Context objects created before fallback templates were added remain valid.
+const legacySelectMessages = {
+  placeholder: defaultI18n.select.placeholder,
+  clearIndicatorAriaLabel: defaultI18n.select.clearIndicatorAriaLabel,
+  clearAnnounce: defaultI18n.select.clearAnnounce,
+  expandedAnnounce: defaultI18n.select.expandedAnnounce,
+  collapsedAnnounce: defaultI18n.select.collapsedAnnounce,
+  multi: defaultI18n.select.multi,
+};
+const legacyComboboxMessages = {
+  clearIndicatorAriaLabel: defaultI18n.combobox.clearIndicatorAriaLabel,
+  createLabel: defaultI18n.combobox.createLabel,
+  clearAnnounce: defaultI18n.combobox.clearAnnounce,
+  multi: defaultI18n.combobox.multi,
+  loading: defaultI18n.combobox.loading,
+};
+const legacyLocalization: I18nInterface = {
+  ...defaultI18n,
+  select: legacySelectMessages,
+  combobox: legacyComboboxMessages,
+};
+const localizedFallbacks: I18nInterface = {
+  ...legacyLocalization,
+  select: {
+    ...legacySelectMessages,
+    itemSelectedAnnounce: 'Chosen: {selectedItem}',
+    noResultsAnnounce: '',
+    singleResultAnnounce: 'One match: {resultCount}',
+    multipleResultsAnnounce: 'Matches: {resultCount}',
+  },
+  combobox: {
+    ...legacyComboboxMessages,
+    itemSelectedAnnounce: undefined,
+    noResultsAnnounce: 'No matches',
+    singleResultAnnounce: 'One match: {resultCount}',
+    multipleResultsAnnounce: 'Matches: {resultCount}',
+  },
+};
+
+expectType<I18nInterface>(legacyLocalization);
+expectType<string | undefined>(localizedFallbacks.select.itemSelectedAnnounce);
+expectType<string | undefined>(localizedFallbacks.combobox.noResultsAnnounce);
+const invalidFallbackTemplate: I18nInterface['select']['singleResultAnnounce'] =
+  // @ts-expect-error Fallback localization uses string templates, not callbacks.
+  () => 'one';
+
+expectType<unknown>(invalidFallbackTemplate);

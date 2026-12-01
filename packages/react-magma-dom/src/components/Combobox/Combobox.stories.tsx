@@ -3,6 +3,8 @@ import React from 'react';
 import { Meta } from '@storybook/react-webpack5';
 import { action } from 'storybook/actions';
 
+import { I18nContext } from '../../i18n';
+import { defaultI18n } from '../../i18n/default';
 import { Button, ButtonType } from '../Button';
 import { Card } from '../Card';
 import { CardBody } from '../Card/CardBody';
@@ -1543,5 +1545,30 @@ export const MultiDisabledFirstFilteredOptions = {
   args: {
     ...DisabledFirstFilteredOptions.args,
     isMulti: true,
+  },
+};
+
+export const LocalizedFallbackMessages = {
+  render: args => (
+    <I18nContext.Provider
+      value={{
+        ...defaultI18n,
+        combobox: {
+          ...defaultI18n.combobox,
+          itemSelectedAnnounce: 'Custom choice: {selectedItem}',
+          noResultsAnnounce: 'Custom: no matches',
+          singleResultAnnounce: 'Custom: {resultCount} match',
+          multipleResultsAnnounce: 'Custom: {resultCount} matches',
+        },
+      }}
+    >
+      <Combobox {...args} />
+    </I18nContext.Provider>
+  ),
+  args: {
+    labelText: 'Localized fallback messages',
+    items: ['Red', 'Green', 'Blue'],
+    isClearable: true,
+    disableCreateItem: true,
   },
 };

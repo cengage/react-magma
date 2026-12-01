@@ -3,6 +3,8 @@ import React from 'react';
 import { Meta, StoryFn } from '@storybook/react-webpack5';
 import { HelpOutlinedIcon } from 'react-magma-icons';
 
+import { I18nContext } from '../../i18n';
+import { defaultI18n } from '../../i18n/default';
 import { magma } from '../../theme/magma';
 import { Button, ButtonSize, ButtonType, ButtonVariant } from '../Button';
 import { Card } from '../Card';
@@ -412,5 +414,29 @@ export const NativeApi = {
         </output>
       </>
     );
+  },
+};
+
+export const LocalizedFallbackMessages = {
+  render: args => (
+    <I18nContext.Provider
+      value={{
+        ...defaultI18n,
+        select: {
+          ...defaultI18n.select,
+          itemSelectedAnnounce: 'Custom choice: {selectedItem}',
+          noResultsAnnounce: 'Custom: no matches',
+          singleResultAnnounce: 'Custom: {resultCount} match',
+          multipleResultsAnnounce: 'Custom: {resultCount} matches',
+        },
+      }}
+    >
+      <Select {...args} />
+    </I18nContext.Provider>
+  ),
+  args: {
+    labelText: 'Localized fallback messages',
+    items: ['Red', 'Green', 'Blue'],
+    isClearable: true,
   },
 };

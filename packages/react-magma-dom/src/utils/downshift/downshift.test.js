@@ -9,6 +9,8 @@ import {
 } from '@testing-library/react';
 
 import { Combobox } from '../../components/Combobox';
+import { I18nContext } from '../../i18n';
+import { defaultI18n } from '../../i18n/default';
 
 import { useCombobox, useMultipleSelection, useSelect } from '.';
 
@@ -653,4 +655,252 @@ it('reports legacy toggle events for public Combobox input clicks', () => {
       })
     );
   }
+});
+
+function fallbackContext(messages, oldShape = false) {
+  const value = { ...defaultI18n };
+  for (const group of ['select', 'combobox']) {
+    value[group] = { ...defaultI18n[group], ...messages };
+    if (oldShape) {
+      for (const key of [
+        'itemSelectedAnnounce',
+        'noResultsAnnounce',
+        'singleResultAnnounce',
+        'multipleResultsAnnounce',
+      ])
+        delete value[group][key];
+    }
+  }
+  return value;
+}
+
+const translatedFallbacks = {
+  itemSelectedAnnounce: 'Picked [{selectedItem}] + {selectedItem}',
+  noResultsAnnounce: 'Nothing matches',
+  singleResultAnnounce: 'One match: {resultCount}; again {resultCount}',
+  multipleResultsAnnounce: 'Many matches ({resultCount})',
+};
+
+describe.each([
+  ['select', useSelect],
+  ['combobox', useCombobox],
+])('fallback I18nContext: %s', (group, hook) => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    document.getElementById('a11y-status-message')?.remove();
+  });
+
+  function wrapper({ children }) {
+    return (
+      <I18nContext.Provider value={fallbackContext(translatedFallbacks)}>
+        {children}
+      </I18nContext.Provider>
+    );
+  }
+
+  it('formats selection without interpreting dollar sequences in labels', () => {
+    const { result } = renderHook(
+      () => register(hook({ items: ['Alpha $& $1'] })),
+      { wrapper }
+    );
+    act(() => result.current.selectItem('Alpha $& $1'));
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Picked [Alpha $& $1] + Alpha $& $1'
+    );
+  });
+
+  it.each([
+    [[], 'Nothing matches'],
+    [['Alpha'], 'One match: 1; again 1'],
+    [['Alpha', 'Beta'], 'Many matches (2)'],
+  ])('localizes the result-count branch %#', (items, expected) => {
+    const { result, rerender } = renderHook(props => register(hook(props)), {
+      wrapper,
+      initialProps: { items: ['Old', 'List', 'Entries'] },
+    });
+    act(() => result.current.openMenu());
+    act(() => jest.advanceTimersByTime(200));
+    rerender({ items });
+    act(() => jest.advanceTimersByTime(199));
+    expect(document.body).not.toHaveTextContent(expected);
+    act(() => jest.advanceTimersByTime(1));
+    expect(screen.getByRole('status')).toHaveTextContent(expected);
+  });
+
+  it.each([
+    'itemSelectedAnnounce',
+    'noResultsAnnounce',
+    'singleResultAnnounce',
+    'multipleResultsAnnounce',
+  ])('respects an explicitly empty %s', key => {
+    const silentWrapper = ({ children }) => (
+      <I18nContext.Provider value={fallbackContext({ [key]: '' })}>
+        {children}
+      </I18nContext.Provider>
+    );
+    const { result, rerender } = renderHook(props => register(hook(props)), {
+      wrapper: silentWrapper,
+      initialProps: { items: ['Alpha', 'Beta', 'Gamma'] },
+    });
+    if (key === 'itemSelectedAnnounce') {
+      act(() => result.current.selectItem('Alpha'));
+    } else {
+      act(() => result.current.openMenu());
+      act(() => jest.advanceTimersByTime(200));
+      rerender({
+        items:
+          key === 'noResultsAnnounce'
+            ? []
+            : key === 'singleResultAnnounce'
+              ? ['Alpha']
+              : ['Alpha', 'Beta'],
+      });
+    }
+    act(() => jest.advanceTimersByTime(200));
+    expect(
+      document.querySelector('[id$="-selection-status"]')?.textContent ?? ''
+    ).toBe('');
+  });
+
+  it('keeps old context objects working without the new fields', () => {
+    const oldWrapper = ({ children }) => (
+      <I18nContext.Provider value={fallbackContext({}, true)}>
+        {children}
+      </I18nContext.Provider>
+    );
+    const { result, rerender } = renderHook(props => register(hook(props)), {
+      wrapper: oldWrapper,
+      initialProps: { items: ['Alpha', 'Beta', 'Gamma'] },
+    });
+    act(() => result.current.openMenu());
+    act(() => jest.advanceTimersByTime(200));
+    rerender({ items: [] });
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'No results are available.'
+    );
+    rerender({ items: ['Alpha', 'Beta'] });
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      group === 'select'
+        ? '2 results are available, use up and down arrow keys to navigate. Press Enter or Space Bar keys to select.'
+        : '2 results are available, use up and down arrow keys to navigate. Press Enter key to select.'
+    );
+    act(() => result.current.selectItem('Alpha'));
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Alpha has been selected.'
+    );
+  });
+
+  it('falls back per omitted or undefined field in a partial localization', () => {
+    const partialWrapper = ({ children }) => (
+      <I18nContext.Provider
+        value={fallbackContext({
+          noResultsAnnounce: 'Nothing matches',
+          itemSelectedAnnounce: undefined,
+        })}
+      >
+        {children}
+      </I18nContext.Provider>
+    );
+    const { result, rerender } = renderHook(props => register(hook(props)), {
+      wrapper: partialWrapper,
+      initialProps: { items: [] },
+    });
+    act(() => result.current.openMenu());
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing matches');
+    rerender({ items: ['Alpha'] });
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      group === 'select'
+        ? '1 result is available, use up and down arrow keys to navigate. Press Enter or Space Bar keys to select.'
+        : '1 result is available, use up and down arrow keys to navigate. Press Enter key to select.'
+    );
+    act(() => result.current.selectItem('Alpha'));
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Alpha has been selected.'
+    );
+  });
+
+  it('does not reschedule pending messages when only context changes', () => {
+    const items = ['Alpha'];
+    let context = fallbackContext({
+      itemSelectedAnnounce: 'Original {selectedItem}',
+    });
+    const changingWrapper = ({ children }) => (
+      <I18nContext.Provider value={context}>{children}</I18nContext.Provider>
+    );
+    const { result, rerender } = renderHook(() => register(hook({ items })), {
+      wrapper: changingWrapper,
+    });
+    act(() => result.current.selectItem('Alpha'));
+    act(() => jest.advanceTimersByTime(100));
+    context = fallbackContext({
+      itemSelectedAnnounce: 'Updated {selectedItem}',
+    });
+    rerender();
+    act(() => jest.advanceTimersByTime(99));
+    expect(document.body).not.toHaveTextContent('Original Alpha');
+    act(() => jest.advanceTimersByTime(1));
+    expect(screen.getByRole('status')).toHaveTextContent('Original Alpha');
+    act(() => jest.advanceTimersByTime(499));
+    expect(screen.getByRole('status')).toHaveTextContent('Original Alpha');
+    act(() => jest.advanceTimersByTime(1));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    act(() => result.current.selectItem(null));
+    act(() => jest.advanceTimersByTime(200));
+    act(() => result.current.selectItem('Alpha'));
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.getByRole('status')).toHaveTextContent('Updated Alpha');
+  });
+
+  it.each(['legacy', 'alias', 'native', 'native-silent'])(
+    'preserves %s callback ownership over localized defaults',
+    mode => {
+      const selection = jest.fn(() => 'LEGACY');
+      const status = jest.fn(() => 'LEGACY STATUS');
+      const alias = jest.fn(() => 'ALIAS');
+      const native = jest.fn(() => (mode === 'native-silent' ? '' : 'NATIVE'));
+      const { result } = renderHook(
+        () =>
+          register(
+            hook({
+              items: ['Alpha'],
+              getA11ySelectionMessage: selection,
+              getA11yStatusMessage: status,
+              ...(mode !== 'legacy' && { a11yStatusMessage: alias }),
+              ...(mode.startsWith('native') && {
+                native: { getA11yStatusMessage: native },
+              }),
+            })
+          ),
+        { wrapper }
+      );
+      act(() => result.current.selectItem('Alpha'));
+      act(() => jest.advanceTimersByTime(200));
+      expect(document.body).not.toHaveTextContent('Picked');
+      expect(status).not.toHaveBeenCalled();
+      if (mode === 'legacy') {
+        expect(selection).toHaveBeenCalledTimes(1);
+        expect(document.body).toHaveTextContent('LEGACY');
+      } else {
+        expect(selection).not.toHaveBeenCalled();
+        if (mode === 'alias') {
+          expect(alias).toHaveBeenCalledTimes(1);
+          expect(document.body).toHaveTextContent('ALIAS');
+        } else {
+          expect(alias).not.toHaveBeenCalled();
+          expect(native).toHaveBeenCalled();
+          if (mode === 'native')
+            expect(document.body).toHaveTextContent('NATIVE');
+          else expect(document.body).not.toHaveTextContent('NATIVE');
+        }
+      }
+    }
+  );
 });
