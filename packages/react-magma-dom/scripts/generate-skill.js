@@ -373,7 +373,7 @@ if (require.main === module) {
 
   if (!isCheck) {
     write(files);
-    process.stdout.write('AI skill written to ai/\n');
+    process.stderr.write('AI skill written to ai/\n');
   } else {
     problems.push(...check(files));
   }
