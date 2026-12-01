@@ -69,7 +69,9 @@ function collectPublicApi(packageRoot = PKG_ROOT) {
     const name = exported.getName();
     const declaration = (symbol.declarations || [])[0];
     const fileName = declaration
-      ? path.relative(srcDir, declaration.getSourceFile().fileName)
+      ? path
+          .relative(srcDir, declaration.getSourceFile().fileName)
+          .replace(/\\/g, '/')
       : '';
     const folder = fileName.match(/^components\/([^/]+)\//);
 

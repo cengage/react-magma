@@ -206,7 +206,8 @@ module.exports = {
       keywords: ['banner', 'announcement bar', 'site notice'],
     },
     Toast: {
-      purpose: 'Temporary notification; render inside ToastsContainer',
+      purpose:
+        'Temporary notification; render inside a persistent Announce region, using ToastsContainer for multiple toasts',
       keywords: ['toast', 'snackbar', 'notification', 'flash message'],
     },
     EmptyState: {
