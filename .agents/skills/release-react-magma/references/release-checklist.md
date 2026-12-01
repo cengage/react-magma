@@ -21,6 +21,9 @@ one publish workflow triggered by all eight branches: `dev`, `main`,
 
 ## Track Matrix
 
+v7 and v6 are supported. v5/v4 rows document retained legacy workflow behavior;
+they do not authorize backports or releases to those unsupported tracks.
+
 | Track | Integration | Stable | Prerelease tag | Stable dist-tag | Stable PR target |
 | --- | --- | --- | --- | --- | --- |
 | v7 | `origin/dev` | `origin/main` | `next` | `latest` | `main` |

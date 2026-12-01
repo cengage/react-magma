@@ -1,6 +1,6 @@
 ---
 name: release-react-magma
-description: Prepare, audit, dry-run, and complete React Magma stable releases for any of the four release tracks — v7 (`dev` to `main`), v6 (`v6/dev` to `v6/main`), v5 (`v5/dev` to `v5/main`), or v4 (`v4/dev` to `v4/main`). Use when Codex is asked to compare fixes across the active tracks (v7 and v6), identify backport or forward-port candidates, open or review a release branch, reconcile Changesets prerelease state, predict package versions and changelogs, fix release lockfiles, validate publishing readiness, or synchronize stable branches back into their development branches after release.
+description: Prepare, audit, dry-run, and complete React Magma stable releases for the supported v7 (`dev` to `main`) and v6 (`v6/dev` to `v6/main`) tracks. Use when Codex is asked to compare fixes across these tracks, identify port candidates, open or review a release branch, reconcile Changesets prerelease state, predict package versions and changelogs, fix release lockfiles, validate publishing readiness, or synchronize stable branches back into development after release. v4/v5 procedures remain historical references, not supported release targets.
 ---
 
 # Release React Magma
@@ -8,6 +8,10 @@ description: Prepare, audit, dry-run, and complete React Magma stable releases f
 Prepare releases without pushing directly to a stable branch. Treat a push to
 any stable branch (`main`, `v6/main`, `v5/main`, or `v4/main`) as a production
 publishing action.
+
+New changes originate on v7 `dev`, then are adapted for v6 `v6/dev`. v4 and v5
+are unsupported: do not backport or prepare releases for them as routine work.
+Their retained procedures/scripts require an explicit request for legacy work.
 
 ## Establish The Track
 
@@ -20,17 +24,16 @@ publishing action.
 4. Select exactly one release track:
    - v7: integration `dev`, stable `main` (React 18).
    - v6: integration `v6/dev`, stable `v6/main` (React 17).
-   - v5: integration `v5/dev`, stable `v5/main` (React 18, frozen).
-   - v4: integration `v4/dev`, stable `v4/main` (React 17, frozen).
+   - Historical only: v5 `v5/dev` / `v5/main` (React 18), v4
+     `v4/dev` / `v4/main` (React 17); both are unsupported.
 5. Inspect `.github/workflows/publish.yml`, root `package.json`,
    `.changeset/config.json`, `.changeset/pre.json`, and `lerna.json` on the
    selected refs. Repository configuration overrides stale wiki descriptions.
 6. Run `scripts/audit-cross-track-fixes.sh` to compare fix parity between the two
    active tracks (v7 `dev` and v6 `v6/dev`), and classify every unmatched fix in
    both directions as required, already ported, superseded, or track-specific.
-   Block the release on unclassified or required-but-unported fixes. Frozen tracks
-   (v5, v4) are maintenance-only; audit them against another track only when a
-   specific shared fix is in question.
+   Block the release on unclassified or required-but-unported fixes. Do not
+   include unsupported v4/v5 in routine parity audits.
 7. For every non-`v7` track, block release until the intended npm stable dist-tag
    is confirmed: v6 publishes `v6-latest`, v5 `v5-latest`, v4 `v4-latest`; only
    v7 may move the default `latest` tag. The dry run enforces this.

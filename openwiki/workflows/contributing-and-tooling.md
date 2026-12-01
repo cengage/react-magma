@@ -21,7 +21,7 @@ This keeps new components aligned with the conventions in [Component Library Arc
 
 ## Changesets and release flow
 
-- **Every user-facing change to a published package needs a changeset**: a hand-written file at `.changeset/<descriptive-name>.md` (do not rely on the `npm run changeset` interactive prompt — write it directly per `AGENTS.md`):
+- **Every change needs a changeset, including docs, CI, dependencies and workflows**: a hand-written file at `.changeset/<descriptive-name>.md` (do not rely on the `npm run changeset` interactive prompt — write it directly per `AGENTS.md`):
 
   ```md
   ---
@@ -31,13 +31,13 @@ This keeps new components aligned with the conventions in [Component Library Arc
   fix(Button): correct disabled focus ring
   ```
 
-  List every affected package (`react-magma-dom`, `@react-magma/charts`, `@react-magma/dropzone`); use `patch`/`minor`/`major` per semver impact.
+  List every affected package (`react-magma-dom`, `@react-magma/charts`, `@react-magma/dropzone`, `react-magma-docs`); use `patch`/`minor`/`major` per semver impact. Documentation and repository infrastructure follow the package ownership rules in `AGENTS.md`.
 - The repo runs in **prerelease mode** much of the time — recent commit history shows a repeating `chore: enter prerelease mode` commit pattern that bumps `.changeset/pre.json` and package `CHANGELOG.md`/`package.json` versions as changesets accumulate (`version:prerelease`/`version:exit` scripts wrap `changeset pre enter/exit`).
 - `npm run release` (`changeset publish`) and the `publish` script (`copy:readme` + `lerna publish`) drive the actual npm publish, gated by CI (`.github/workflows/publish.yml`).
 
 ## Branching, commits, PRs
 
-- Branch from and target **`dev`** (the active v7 track), not `main`. Maintained older tracks use their own `*/dev`/`*/main` pair — `v6/*` is active; `v5/*` and `v4/*` are maintenance-only.
+- Start changes on and target **`dev`** (v7, React 18), then cherry-pick/adapt for **`v6/dev`** (v6, React 17) and validate there separately. v4 and v5 are unsupported; do not backport to them. Existing legacy workflow triggers do not change this support policy. Ordinary PRs do not target stable branches.
 - **Conventional Commits scoped by component, package, or docs area**, e.g. `feat(TreeView): support folder expansion`, `fix(chart): add accessible chart role`, `docs(OpenWiki): correct repository guidance`, `docs(AGENTS): clarify commit rules`. Husky's `commit-msg` hook validates via commitlint; `pre-commit` runs lint-staged (`eslint --fix` + prettier) — see `.lintstagedrc`, `commitlint.config.js`, `.husky/`.
 - PRs should link the issue, describe the change, include UI screenshots/GIFs for visual changes, list test steps/edge cases, and update docs for any public-API change.
 
@@ -47,7 +47,7 @@ Because many downstream products consume these packages, a backward-incompatible
 
 ## CI workflows (`.github/workflows/`)
 
-- **`preview.yml`** — runs on PRs to any of the eight branches (`dev`/`main`, `v6/*`, `v5/*`, `v4/*`): `npm ci`, `npm test` (Jest, includes `pretest` compiler checks), Playwright browser install + `npm run playwright:test`, `npm run build:docs`, `npm run build-storybook`, then (only when targeting `dev`/`main`) a Chromatic visual-regression run, and finally Netlify preview deploys of both the docs site and Storybook, tagged `v4`/`v5`/`v6`/`v7` based on the target branch.
+- **`preview.yml`** — retains triggers for all eight branches (`dev`/`main`, `v6/*`, `v5/*`, `v4/*`): `npm ci --legacy-peer-deps`, `npm test` (Jest, includes AI generation/checking and `pretest` compiler checks), Playwright browser install + `npm run playwright:test`, `npm run build:docs`, `npm run build-storybook`, then (only when targeting `dev`/`main`) a Chromatic visual-regression run, and finally Netlify preview deploys of both the docs site and Storybook, tagged by the target branch. These triggers include unsupported tracks; they are not a support matrix. Current workflows do not invoke `lint:ci`.
 - **`publish.yml`** — the release pipeline, triggered on push to any of the eight branches. It derives the prerelease id (`next`/`v6-next`/`v5-next`/`v4-next`) and stable npm dist-tag (`latest`/`v6-latest`/`v5-latest`/`v4-latest`) from the branch name, then versions/publishes the packages and deploys the versioned docs and Storybook.
 - **`deploy-old-docs.yml`** — deploys documentation for older major versions.
 - **`snyk-monitor.yml` / `snyk-pr.yml`** — dependency vulnerability scanning.
@@ -55,6 +55,6 @@ Because many downstream products consume these packages, a backward-incompatible
 ## Definition of done (summary — see `AGENTS.md` for the authoritative list)
 
 1. `npm run compiler-checks`, `npm run lint`, `npm test`, and `npm run build` all pass clean.
-2. A changeset file exists for any user-facing change.
+2. A changeset file exists for every change.
 3. Docs/stories are updated for public-API changes.
 4. Breaking-change review completed (see above) for anything touching a public API.
