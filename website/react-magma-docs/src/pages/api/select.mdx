@@ -21,7 +21,7 @@ If you are migrating from the Legacy Select, please see the <Link to="/select-mi
 Select uses Downshift 9.5.0. Existing flat props and legacy event constants continue to work. To migrate one callback or reducer at a time, use `downshift.select`. Multi components additionally accept `downshift.multipleSelection` for chip state. These groups use the original v9 option names and upstream-derived types; no API-version switch is required.
 
 ```tsx
-import { Select, DownshiftSelectStateChangeTypes } from 'react-magma-dom';
+import { Select } from 'react-magma-dom';
 
 <Select
   labelText="Color"
@@ -32,13 +32,6 @@ import { Select, DownshiftSelectStateChangeTypes } from 'react-magma-dom';
       onSelectedItemChange(changes) {
         // selectedItem can be null. The old onIsOpenChange still works.
         updateSelection(changes.selectedItem);
-      },
-      stateReducer(state, action) {
-        if (action.type === DownshiftSelectStateChangeTypes.FunctionOpenMenu) {
-          return action.changes;
-        }
-
-        return action.changes;
       },
     },
   }}
@@ -1502,8 +1495,6 @@ corresponds to a `stateChangeTypes` property. The list of all the possible types
 
 <SelectProps />
 
-</PageContent>
-
 ### Controlled null selection
 
 Pass `selectedItem={null}` to clear a controlled string or object selection.
@@ -1526,3 +1517,5 @@ function ControlledSelection() {
   );
 }
 ```
+
+</PageContent>

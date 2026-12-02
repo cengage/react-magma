@@ -1998,3 +1998,149 @@ it('keeps no active option when every item is disabled on keyboard opening', asy
   await userEvent.keyboard('{ArrowDown}{Enter}');
   expect(submitted).toHaveBeenCalledTimes(1);
 });
+
+describe.each([
+  ['Select', Select],
+  ['Combobox', Combobox],
+])('duplicate selection removal identity in %s', (_name, Component) => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each(['primitive', 'keyed', 'value'])(
+    'announces only actual removal of a retained %s occurrence',
+    shape => {
+      const red =
+        shape === 'primitive'
+          ? 'Red'
+          : shape === 'keyed'
+            ? { id: 1, name: 'Red' }
+            : { value: 1, label: 'Red' };
+      const blue =
+        shape === 'primitive'
+          ? 'Blue'
+          : shape === 'keyed'
+            ? { id: 2, name: 'Blue' }
+            : { value: 2, label: 'Blue' };
+      const props = {
+        isMulti: true,
+        labelText: 'Duplicate colors',
+        items: [red, blue],
+        ...(shape === 'keyed'
+          ? {
+              itemToKey: item => item?.id,
+              itemToString: item => item?.name ?? '',
+            }
+          : {}),
+      };
+      const { rerender } = render(
+        <Component {...props} selectedItems={[red, red]} />
+      );
+      expect(screen.getAllByText('Red', { selector: 'button' })).toHaveLength(
+        2
+      );
+      fireEvent.focus(screen.getAllByText('Red', { selector: 'button' })[0]);
+      act(() => jest.advanceTimersByTime(250));
+      expect(document.body).not.toHaveTextContent('has been removed');
+      expect(screen.getAllByText('Red', { selector: 'button' })).toHaveLength(
+        2
+      );
+
+      rerender(<Component {...props} selectedItems={[red, red, blue]} />);
+      act(() => jest.advanceTimersByTime(250));
+      expect(document.body).not.toHaveTextContent('has been removed');
+      expect(
+        screen.getByText('Blue', { selector: 'button' })
+      ).toBeInTheDocument();
+
+      rerender(<Component {...props} selectedItems={[red, blue]} />);
+      act(() => jest.advanceTimersByTime(250));
+      expect(document.getElementById('a11y-status-message')).toHaveTextContent(
+        /^Red has been removed$/
+      );
+      expect(screen.getAllByText('Red', { selector: 'button' })).toHaveLength(
+        1
+      );
+      expect(
+        screen.getByText('Blue', { selector: 'button' })
+      ).toBeInTheDocument();
+    }
+  );
+});
+
+describe.each([
+  ['Select', Select],
+  ['Combobox', Combobox],
+])('mixed selection removal identity in %s', (_name, Component) => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([false, true])(
+    'matches a relabeled value before a cross-shape label, reversed=%s',
+    reversed => {
+      const custom = { id: 'custom', label: 'Old' };
+      const standard = { value: 'standard', label: 'New' };
+      const before = reversed ? [standard, custom] : [custom, standard];
+      const after = [{ value: 'standard', label: 'Old' }];
+      const items = [...before, ...after];
+      const { rerender } = render(
+        <Component
+          isMulti
+          labelText="Mixed colors"
+          items={items}
+          selectedItems={before}
+        />
+      );
+      rerender(
+        <Component
+          isMulti
+          labelText="Mixed colors"
+          items={items}
+          selectedItems={after}
+        />
+      );
+      act(() => jest.advanceTimersByTime(250));
+      expect(document.getElementById('a11y-status-message')).toHaveTextContent(
+        /^Old has been removed$/
+      );
+      expect(screen.getAllByText('Old', { selector: 'button' })).toHaveLength(
+        1
+      );
+      expect(
+        screen.queryByText('New', { selector: 'button' })
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it('gives itemToKey priority over shared values and changed labels', () => {
+    const before = [
+      { id: 1, value: 'shared', label: 'Old' },
+      { id: 2, value: 'shared', label: 'New' },
+    ];
+    const after = [{ id: 1, value: 'shared', label: 'New' }];
+    const items = [...before, ...after];
+    const itemToKey = item => item?.id;
+    const { rerender } = render(
+      <Component
+        isMulti
+        labelText="Keyed colors"
+        itemToKey={itemToKey}
+        items={items}
+        selectedItems={before}
+      />
+    );
+    rerender(
+      <Component
+        isMulti
+        labelText="Keyed colors"
+        itemToKey={itemToKey}
+        items={items}
+        selectedItems={after}
+      />
+    );
+    act(() => jest.advanceTimersByTime(250));
+    expect(document.getElementById('a11y-status-message')).toHaveTextContent(
+      /^New has been removed$/
+    );
+    expect(screen.getAllByText('New', { selector: 'button' })).toHaveLength(1);
+  });
+});

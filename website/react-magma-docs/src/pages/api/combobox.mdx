@@ -19,7 +19,7 @@ props:
 Combobox uses Downshift 9.5.0. Existing flat props and legacy event constants continue to work. To migrate one callback or reducer at a time, use `downshift.combobox`. Multi components additionally accept `downshift.multipleSelection` for chip state. These groups use the original v9 option names and upstream-derived types; no API-version switch is required.
 
 ```tsx
-import { Combobox, DownshiftComboboxStateChangeTypes } from 'react-magma-dom';
+import { Combobox } from 'react-magma-dom';
 
 <Combobox
   labelText="Color"
@@ -30,15 +30,6 @@ import { Combobox, DownshiftComboboxStateChangeTypes } from 'react-magma-dom';
       onSelectedItemChange(changes) {
         // selectedItem can be null. The old onIsOpenChange still works.
         updateSelection(changes.selectedItem);
-      },
-      stateReducer(state, action) {
-        if (
-          action.type === DownshiftComboboxStateChangeTypes.FunctionOpenMenu
-        ) {
-          return action.changes;
-        }
-
-        return action.changes;
       },
     },
   }}
@@ -1693,8 +1684,6 @@ corresponds to a `stateChangeTypes` property. The list of all the possible types
 
 <ComboboxProps />
 
-</PageContent>
-
 ### Controlled null selection
 
 Pass `selectedItem={null}` to clear a controlled string or object selection.
@@ -1717,3 +1706,5 @@ function ControlledSelection() {
   );
 }
 ```
+
+</PageContent>

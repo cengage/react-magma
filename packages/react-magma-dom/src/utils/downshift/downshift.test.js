@@ -796,13 +796,14 @@ describe.each([
   });
 
   it('falls back per omitted or undefined field in a partial localization', () => {
+    const partialContext = fallbackContext({
+      noResultsAnnounce: 'Nothing matches',
+      itemSelectedAnnounce: undefined,
+    });
+    delete partialContext[group].singleResultAnnounce;
+    expect(partialContext[group]).not.toHaveProperty('singleResultAnnounce');
     const partialWrapper = ({ children }) => (
-      <I18nContext.Provider
-        value={fallbackContext({
-          noResultsAnnounce: 'Nothing matches',
-          itemSelectedAnnounce: undefined,
-        })}
-      >
+      <I18nContext.Provider value={partialContext}>
         {children}
       </I18nContext.Provider>
     );
