@@ -1,5 +1,11 @@
 # react-magma-dom
 
+## 4.17.1-v4-next.0
+
+### Patch Changes
+
+- 583b864a2: chore(AI, Playwright): add Magma component and theme-token agent guidance with setup instructions, and update Playwright to 1.64.1.
+
 ## 4.17.0
 
 ### Minor Changes
