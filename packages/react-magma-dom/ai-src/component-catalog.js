@@ -319,14 +319,10 @@ module.exports = {
   },
 
   'Content and data': {
-    Typography: {
-      purpose: 'Typography enums for Heading and Paragraph variants',
-      keywords: ['typography', 'text style', 'styled text'],
-      useInstead: { 'semantic heading': 'Heading', paragraph: 'Paragraph' },
-    },
     Heading: {
       purpose: 'Headings h1–h6 (`level`), style set separately',
-      keywords: ['heading', 'title', 'h1', 'h2'],
+      keywords: ['heading', 'title', 'h1', 'h2', 'typography'],
+      includes: ['Typography'],
     },
     Paragraph: {
       purpose: 'Body text with typography styles',
