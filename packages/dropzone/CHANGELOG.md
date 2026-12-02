@@ -1,12 +1,5 @@
 # Change Log
 
-## 14.0.2-v5-next.0
-
-### Patch Changes
-
-- Updated dependencies [4050d43]
-  - react-magma-dom@5.3.1-v5-next.0
-
 ## 14.0.1
 
 ## 14.0.0

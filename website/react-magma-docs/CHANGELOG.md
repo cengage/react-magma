@@ -1,15 +1,5 @@
 # Change Log
 
-## 6.1.1-v5-next.0
-
-### Patch Changes
-
-- 4050d43: chore(AI, Playwright): add Magma component and theme-token agent guidance with setup instructions, and update Playwright to 1.64.1.
-- Updated dependencies [4050d43]
-  - react-magma-dom@5.3.1-v5-next.0
-  - @react-magma/charts@14.2.2-v5-next.0
-  - @react-magma/dropzone@14.0.2-v5-next.0
-
 ## 6.1.0
 
 ### Minor Changes
