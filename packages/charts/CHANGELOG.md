@@ -1,5 +1,12 @@
 # @react-magma/charts
 
+## 14.2.2-v5-next.0
+
+### Patch Changes
+
+- Updated dependencies [4050d43]
+  - react-magma-dom@5.3.1-v5-next.0
+
 ## 14.2.1
 
 ### Patch Changes

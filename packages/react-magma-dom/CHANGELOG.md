@@ -1,5 +1,11 @@
 # Change Log
 
+## 5.3.1-v5-next.0
+
+### Patch Changes
+
+- 4050d43: chore(AI, Playwright): add Magma component and theme-token agent guidance with setup instructions, and update Playwright to 1.64.1.
+
 ## 5.3.0
 
 ### Minor Changes
