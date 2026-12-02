@@ -1,5 +1,7 @@
 # @react-magma/charts
 
+## 14.2.2
+
 ## 14.2.1
 
 ### Patch Changes
