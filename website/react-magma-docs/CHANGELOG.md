@@ -1,5 +1,18 @@
 # Change Log
 
+## 5.4.1
+
+### Patch Changes
+
+- 93f2e54ce: chore(AI, Playwright): add Magma component and theme-token agent guidance with setup instructions, and update Playwright to 1.64.1.
+- 93f2e54ce: Documentation deployment: resume v4/React 17 prerelease docs and Storybook builds after synchronizing v4.17.0 into v4/dev.
+- 93f2e54ce: chore(release): adopt the unified multi-version publish pipeline on the v4 track (v4-next prerelease tag, v4-latest stable)
+- Updated dependencies [93f2e54ce]
+- Updated dependencies [93f2e54ce]
+  - react-magma-dom@4.17.1
+  - @react-magma/charts@13.3.2
+  - @react-magma/dropzone@13.0.2
+
 ## 5.4.0
 
 ### Minor Changes

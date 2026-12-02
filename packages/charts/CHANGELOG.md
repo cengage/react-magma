@@ -1,5 +1,11 @@
 # @react-magma/charts
 
+## 13.3.2
+
+### Patch Changes
+
+- 93f2e54ce: fix(CarbonChart): Chart height no longer stays stretched after exiting fullscreen.
+
 ## 13.3.1
 
 ### Patch Changes
