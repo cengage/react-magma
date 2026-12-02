@@ -320,9 +320,10 @@ module.exports = {
 
   'Content and data': {
     Typography: {
-      purpose: 'Low-level typography primitive for custom text styles',
+      label: 'Typography enums',
+      purpose:
+        'Exported text style options for Heading and Paragraph; the Typography component is internal',
       keywords: ['typography', 'text style', 'styled text'],
-      useInstead: { 'semantic heading': 'Heading', paragraph: 'Paragraph' },
     },
     Heading: {
       purpose: 'Headings h1–h6 (`level`), style set separately',

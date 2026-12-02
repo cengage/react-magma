@@ -8,8 +8,6 @@ A bubble chart, or bubble plot, uses bubbles to represent data points and their 
 import React from 'react';
 import { Card } from 'react-magma-dom';
 import { CarbonChart, CarbonChartType } from '@react-magma/charts';
-// IMPORTANT: Uncomment the line below for the correct styles
-// import '@react-magma/charts/dist/charts.css';
 
 function Example() {
   const args = {
@@ -127,8 +125,6 @@ A radar chart, or spider chart, web chart, or star chart, is a two-dimensional g
 import React from 'react';
 import { Card } from 'react-magma-dom';
 import { CarbonChart, CarbonChartType } from '@react-magma/charts';
-// IMPORTANT: Uncomment the line below for the correct styles
-// import '@react-magma/charts/dist/charts.css';
 
 function Example() {
   const args = {
@@ -221,8 +217,6 @@ A histogram is a statistical chart depicting the distribution of a continuous da
 import React from 'react';
 import { Card } from 'react-magma-dom';
 import { CarbonChart, CarbonChartType } from '@react-magma/charts';
-// IMPORTANT: Uncomment the line below for the correct styles
-// import '@react-magma/charts/dist/charts.css';
 
 function Example() {
   const args = {
@@ -386,8 +380,6 @@ A boxplot, or box and whisker plot, summarizes a set of data, showing its distri
 import React from 'react';
 import { Card } from 'react-magma-dom';
 import { CarbonChart, CarbonChartType } from '@react-magma/charts';
-// IMPORTANT: Uncomment the line below for the correct styles
-// import '@react-magma/charts/dist/charts.css';
 
 function Example() {
   const args = {
@@ -530,8 +522,6 @@ Bullet charts are commonly used in dashboards to effectively compare metrics aga
 import React from 'react';
 import { Card } from 'react-magma-dom';
 import { CarbonChart, CarbonChartType } from '@react-magma/charts';
-// IMPORTANT: Uncomment the line below for the correct styles
-// import '@react-magma/charts/dist/charts.css';
 
 function Example() {
   const args = {
@@ -609,8 +599,6 @@ Meter charts are used to measure the rate of change of a quantity against pre-d
 import React from 'react';
 import { Card } from 'react-magma-dom';
 import { CarbonChart, CarbonChartType } from '@react-magma/charts';
-// IMPORTANT: Uncomment the line below for the correct styles
-// import '@react-magma/charts/dist/charts.css';
 
 function Example() {
   const args = {
@@ -667,8 +655,6 @@ A gauge chart, also known as a dial or speedometer chart, displays a single data
 import React from 'react';
 import { Card } from 'react-magma-dom';
 import { CarbonChart, CarbonChartType } from '@react-magma/charts';
-// IMPORTANT: Uncomment the line below for the correct styles
-// import '@react-magma/charts/dist/charts.css';
 
 function Example() {
   const args = {
@@ -713,8 +699,6 @@ function Example() {
 import React from 'react';
 import { Card } from 'react-magma-dom';
 import { CarbonChart, CarbonChartType } from '@react-magma/charts';
-// IMPORTANT: Uncomment the line below for the correct styles
-// import '@react-magma/charts/dist/charts.css';
 
 function Example() {
   const args = {
@@ -831,8 +815,6 @@ Scatter plots use data points to plot two measures along a scale, allowing explo
 import React from 'react';
 import { Card } from 'react-magma-dom';
 import { CarbonChart, CarbonChartType } from '@react-magma/charts';
-// IMPORTANT: Uncomment the line below for the correct styles
-// import '@react-magma/charts/dist/charts.css';
 
 function Example() {
   const args = {

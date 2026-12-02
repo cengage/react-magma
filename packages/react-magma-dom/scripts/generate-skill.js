@@ -209,7 +209,7 @@ function resolveCatalog(catalog, api, addonApis = {}) {
 }
 
 function renderCatalogItem({ folder, entry, exports }) {
-  const parts = [`- **${folder}**`];
+  const parts = [`- **${entry.label || folder}**`];
 
   if (entry.package) {
     parts.push(`(\`${entry.package}\`)`);

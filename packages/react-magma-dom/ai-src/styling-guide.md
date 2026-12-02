@@ -5,7 +5,7 @@ Use this page before writing layout, typography or custom styles. React Magma is
 ## Choose components first
 
 - Render standalone headings through `Heading` and paragraphs through `Paragraph`. Choose semantic heading levels independently of `TypographyVisualStyle`. If a component already supplies typography through a title, header, description or label prop, use that API without nesting another heading or paragraph inside it. For example, `Modal.header` already renders a `Heading`.
-- Use `Typography` or supported typography variants for other styled text. Do not replace fonts or recreate typography with raw headings, paragraphs, CSS font rules or remote font imports.
+- Use supported typography props on `Heading`, `Paragraph` and other components. For text that their APIs do not cover, use accessible native markup with active theme tokens. Do not import the internal `Typography` component or replace fonts with remote font imports.
 - Use `Container`, `Flex`, `Grid`, `Spacer` and `Card` for the layout and surfaces they support. `Flex` requires `behavior`; direction, alignment and other variants use exported enums. Check each component's actual props before use.
 - Use available widgets such as `Table`, `Tabs`, `Pagination`, `Accordion`, `Tooltip` and `EmptyState` instead of styling and maintaining custom equivalents. Use Magma controls, feedback and icons where supported.
 - Keep native semantic elements such as `main`, `nav`, `section` and `form` where needed. Do not use paragraph typography for control labels; use the control's label API. Avoid wrappers that break valid table/list markup or semantics.
