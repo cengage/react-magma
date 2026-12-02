@@ -1,5 +1,12 @@
 # Change Log
 
+## 16.1.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [dd9312e]
+  - react-magma-dom@7.1.1-next.0
+
 ## 16.1.0
 
 ### Minor Changes

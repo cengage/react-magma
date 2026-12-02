@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.1.1-next.0
+
+### Patch Changes
+
+- dd9312e: fix(Popover): rely on native keyboard scrolling for scrollable content
+
 ## 7.1.0
 
 ### Minor Changes
