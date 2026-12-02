@@ -1,5 +1,12 @@
 # Change Log
 
+## 15.1.1-v6-next.0
+
+### Patch Changes
+
+- Updated dependencies [9049658]
+  - react-magma-dom@6.1.1-v6-next.0
+
 ## 15.1.0
 
 ### Minor Changes

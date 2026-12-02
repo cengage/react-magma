@@ -1,5 +1,11 @@
 # react-magma-dom
 
+## 6.1.1-v6-next.0
+
+### Patch Changes
+
+- 9049658: fix(Popover): rely on native keyboard scrolling for scrollable content
+
 ## 6.1.0
 
 ### Minor Changes

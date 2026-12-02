@@ -1,5 +1,14 @@
 # Change Log
 
+## 6.0.4-v6-next.1
+
+### Patch Changes
+
+- Updated dependencies [9049658]
+  - react-magma-dom@6.1.1-v6-next.0
+  - @react-magma/charts@15.0.2-v6-next.0
+  - @react-magma/dropzone@15.1.1-v6-next.0
+
 ## 6.0.4-v6-next.0
 
 ### Patch Changes
