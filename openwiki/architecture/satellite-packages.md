@@ -11,7 +11,7 @@ Wraps **IBM Carbon Charts** (`@carbon/charts-react`) and adds Magma-themed chrom
 - A `ChartToolbarConfig` prop controls Magma-added chrome: `showAsTable` (opens a Magma `Modal` with the chart's tabular data via `ChartTableModal`), a fullscreen toggle, a `moreOptions` dropdown, and CSV/PNG/JPG export.
 - Uses Magma's `ThemeContext`/`useIsInverse` for theming and `react-magma-icons` for toolbar icons; `useCarbonModalFocusManagement` (`src/hooks/`) manages focus accessibility in the table modal.
 - Ships Carbon's own stylesheet (`carbon-charts.css`) as source.
-- **Build**: uses **Rollup** (`rollup.config.js`), unlike the microbundle-based `react-magma-dom`/`dropzone` — likely to handle CSS extraction and `d3` externalization required by Carbon Charts.
+- **Build**: uses **Rollup** (`rollup.config.js`); core uses `tsdx build`, while Dropzone uses `microbundle`. Read each package's scripts/config when changing its build.
 - The current `CarbonChart` implementation includes accessibility handling for chart regions, legend semantics, focus outlines, and toolbar/table-modal focus management — accessibility of chart toolbars is an ongoing area of care.
 - Storybook: one story file per chart type under `src/components/CarbonChart/*.stories.tsx`.
 
@@ -26,6 +26,6 @@ Wraps **`react-dropzone`** with Magma styling, previews, and accessible status a
 - `DropzoneProps` extends `FormFieldContainerBaseProps` and exposes `accept`, `disabled`, `dropzoneOptions` (raw pass-through to `react-dropzone`, minus `onDrop`), `helperMessage`, `maxFiles`/`minFiles`, `maxSize`/`minSize`, `multiple`. **Note**: a code comment states these props are manually copied into `dropzone.mdx` — the docs page for this component is hand-maintained, not derived from `properties.json` the way `react-magma-dom` components are.
 - `DragState` (`error | dragAccept | dragReject | dragActive | default`) drives styled visual states; `OnSendFileProps` (`onError`/`onFinish`/`onProgress`) is the integration point for consumers wiring up real uploads.
 - Sibling files: `FileIcon.tsx`, `FilePreview.ts`, `Preview.tsx`, `utils.ts`.
-- **Build**: `microbundle`, same as `react-magma-dom`.
+- **Build**: `microbundle` (core uses `tsdx build`).
 
 **Change checklist**: keep new props documented by hand in the docs `.mdx` (not auto-generated); preserve `Announce`-based status messaging for a11y; add a changeset scoped to `@react-magma/dropzone`.
