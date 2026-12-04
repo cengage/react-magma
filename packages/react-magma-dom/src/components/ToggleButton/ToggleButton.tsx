@@ -39,7 +39,11 @@ export interface ToggleButtonTextProps extends ButtonProps {
   theme?: ThemeInterface;
 }
 
-export interface ToggleButtonIconProps extends ButtonProps {
+export interface ToggleButtonIconProps extends Omit<ButtonProps, 'children'> {
+  /**
+   * Optional content displayed alongside the icon.
+   */
+  children?: React.ReactNode;
   /**
    * Sets the aria-label which is required for icon only buttons.
    */
