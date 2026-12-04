@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.1.1-next.1
+
+### Patch Changes
+
+- df027c5: chore(Tabs): deprecate `ScrollSpy Tabs`
+
 ## 7.1.1-next.0
 
 ### Patch Changes
