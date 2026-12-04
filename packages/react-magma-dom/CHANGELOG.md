@@ -1,5 +1,11 @@
 # react-magma-dom
 
+## 6.1.1-v6-next.2
+
+### Patch Changes
+
+- 8a4b6cd: fix(ToggleButton): allow icon-only buttons without children, make the `children` prop optional
+
 ## 6.1.1-v6-next.1
 
 ### Patch Changes
