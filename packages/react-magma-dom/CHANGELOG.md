@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.1.1-next.2
+
+### Patch Changes
+
+- 6dd2003: fix(ToggleButton): allow icon-only buttons without children, make the `children` prop optional
+
 ## 7.1.1-next.1
 
 ### Patch Changes
