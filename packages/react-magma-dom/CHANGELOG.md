@@ -1,5 +1,11 @@
 # react-magma-dom
 
+## 6.1.1-v6-next.1
+
+### Patch Changes
+
+- 05a3cd7: chore(Tabs): deprecate `ScrollSpy Tabs`
+
 ## 6.1.1-v6-next.0
 
 ### Patch Changes
