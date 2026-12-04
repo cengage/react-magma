@@ -9,6 +9,10 @@ import { TabsContainer } from './TabsContainer';
 import { ScrollSpy } from './utils';
 import { toCamelCase } from '../../utils';
 
+/**
+ * @deprecated Planned for removal in an upcoming release due to accessibility
+ * limitations. Avoid using this component in new code.
+ */
 export interface TabsScrollSpyContainerProps
   extends React.HTMLAttributes<HTMLDivElement> {
   isInverse?: boolean;
@@ -34,6 +38,10 @@ const StyledContentWrapper = styled.div`
   flex: 1;
 `;
 
+/**
+ * @deprecated Planned for removal in an upcoming release due to accessibility
+ * limitations. Avoid using this component in new code.
+ */
 export const TabsScrollSpyContainer = React.forwardRef<
   HTMLDivElement,
   TabsScrollSpyContainerProps

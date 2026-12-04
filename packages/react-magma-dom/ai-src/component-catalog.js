@@ -246,7 +246,7 @@ module.exports = {
     },
     Tabs: {
       purpose: 'Switch between panels of related content',
-      keywords: ['tabs', 'tab panel', 'segmented content', 'scroll spy'],
+      keywords: ['tabs', 'tab panel', 'segmented content'],
       useInstead: { 'links to other pages': 'NavTabs' },
     },
     NavTabs: {
