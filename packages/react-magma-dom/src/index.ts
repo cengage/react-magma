@@ -337,3 +337,30 @@ export * from './components/CharacterCounter';
 export * from './components/ToggleButton';
 export * from './components/ToggleButtonGroup';
 export * from './components/Fieldset';
+
+export type {
+  A11yRemovalMessage,
+  A11yStatusMessageOptions,
+  SelectionAction,
+  SelectionState,
+  UseComboboxState,
+  UseComboboxStateChangeOptions,
+  UseMultipleSelectionState,
+  UseMultipleSelectionStateChangeOptions,
+  UseSelectState,
+  UseSelectStateChangeOptions,
+} from './utils/downshift';
+export type { ComboboxProps, MultiComboboxProps } from './components/Combobox';
+export type { MultiSelectProps, SelectProps } from './components/Select';
+
+export {
+  DownshiftSelectStateChangeTypes,
+  DownshiftComboboxStateChangeTypes,
+  DownshiftMultipleSelectionStateChangeTypes,
+} from './utils/downshift';
+export type {
+  SelectDownshiftOptions,
+  MultiSelectDownshiftOptions,
+  ComboboxDownshiftOptions,
+  MultiComboboxDownshiftOptions,
+} from './utils/downshift';

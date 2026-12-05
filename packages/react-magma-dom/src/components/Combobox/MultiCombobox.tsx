@@ -1,18 +1,35 @@
 import * as React from 'react';
 
 import { autoUpdate } from '@floating-ui/react-dom';
-import { useCombobox, useMultipleSelection } from 'downshift';
+import type {
+  UseComboboxState,
+  UseComboboxStateChange,
+  UseComboboxStateChangeOptions,
+  GetPropsCommonOptions,
+  UseComboboxGetInputPropsOptions,
+} from 'downshift';
 import { CloseOutlinedIcon } from 'react-magma-icons';
 
+import {
+  useCombobox,
+  DownshiftComboboxStateChangeTypes,
+  useMultipleSelection,
+} from '../../utils/downshift';
+import { useMultiStatusMessages } from '../../utils/downshift/useMultiStatusMessages';
+import { useRemovalStatusMessage } from '../../utils/downshift/useRemovalStatusMessage';
 import { instanceOfDefaultItemObject } from '../Select';
 import { ComboboxInput } from './ComboboxInput';
-import { defaultOnInputValueChange, useComboboxItems } from './shared';
+import {
+  defaultOnInputValueChange,
+  FilteredHighlight,
+  useComboboxItems,
+  useFilteredHighlight,
+} from './shared';
 import { useMagmaFloating } from '../../hooks/useMagmaFloating';
 import { I18nContext } from '../../i18n';
 import { ThemeContext } from '../../theme/ThemeContext';
 import { useForkedRef } from '../../utils';
 import { ButtonShape, ButtonSize, ButtonType, ButtonVariant } from '../Button';
-import { ClearAnnouncer } from '../Select/ClearAnnouncer';
 import { defaultComponents } from '../Select/components';
 import { ItemListAnnouncer } from '../Select/ItemListAnnouncer';
 import { ItemsList } from '../Select/ItemsList';
@@ -21,7 +38,8 @@ import { IconWrapper, SelectedItemButton } from '../Select/shared';
 import {
   findItemIndex,
   getSelectedItemIndexes,
-  setFocusedItem,
+  getItemKey,
+  isItemDisabled,
 } from '../Select/utils';
 
 import { MultiComboboxProps } from '.';
@@ -47,7 +65,7 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
     isTypeahead = false,
     itemListMaxHeight,
     items,
-    itemToString,
+    itemToString: passedItemToString,
     labelPosition,
     labelStyle,
     labelText,
@@ -71,20 +89,38 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
 
   const theme = React.useContext(ThemeContext);
   const i18n = React.useContext(I18nContext);
-  const [clearAnnouncement, setClearAnnouncement] = React.useState('');
-  const clearAnnouncementTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
   const [allItems, displayItems, setDisplayItems, updateItemsRef] =
     useComboboxItems(defaultItems, items);
+  const filteredHighlight = React.useRef<FilteredHighlight<T>>();
 
-  // Cleanup timeout on unmount
-  React.useEffect(() => {
-    return () => {
-      if (clearAnnouncementTimeoutRef.current) {
-        clearTimeout(clearAnnouncementTimeoutRef.current);
-      }
-    };
-  }, []);
+  function isCreatedItem(item: unknown): item is {
+    label: string;
+    value: string;
+    react_magma__created_item: boolean;
+  } {
+    return (
+      !(typeof item === 'string') &&
+      instanceOfDefaultItemObject(item) &&
+      item.react_magma__created_item
+    );
+  }
+
+  function itemToString(item: T | null) {
+    if (props.downshift?.combobox && isCreatedItem(item)) {
+      return item.label;
+    }
+
+    return passedItemToString(item);
+  }
+
+  function itemKey(item: T | null) {
+    if (props.downshift?.combobox && isCreatedItem(item)) {
+      return item;
+    }
+
+    return (props.itemToKey || getItemKey)(item);
+  }
 
   function checkSelectedItemValidity(itemToCheck) {
     // When using Typeahead, don't validate the items
@@ -92,8 +128,53 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
       return allItems;
     }
 
-    return findItemIndex(allItems.current, itemToCheck, itemToString) !== -1;
+    return (
+      findItemIndex(
+        allItems.current,
+        itemToCheck,
+        itemToString,
+        undefined,
+        props.itemToKey ? itemKey : undefined
+      ) !== -1
+    );
   }
+
+  const removalStatus = useRemovalStatusMessage(
+    (
+      props.selectedItems ??
+      props.initialSelectedItems ??
+      props.defaultSelectedItems ??
+      []
+    ).filter(checkSelectedItemValidity),
+    itemToString,
+    labelText,
+    i18n.combobox.multi ?? {},
+    props.itemToKey
+  );
+  let statusOwner = 'magma';
+
+  if (props.multipleA11yStatusMessage) {
+    statusOwner = 'legacy-status';
+  }
+  if (props.downshift?.multipleSelection?.getA11yStatusMessage) {
+    statusOwner = 'native';
+  }
+  const { menuStatus, multipleStatus } = useMultiStatusMessages<
+    UseComboboxState<T>,
+    T
+  >(
+    props.downshift?.combobox?.getA11yStatusMessage,
+    state => {
+      const fallback = removalStatus(state);
+      const custom =
+        props.downshift?.multipleSelection?.getA11yStatusMessage ??
+        props.multipleA11yStatusMessage;
+
+      return custom ? custom(state) : fallback;
+    },
+    props.environment,
+    statusOwner
+  );
 
   const {
     getSelectedItemProps,
@@ -105,8 +186,10 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
     reset,
   } = useMultipleSelection({
     ...props,
-    // Disable downshift's built-in a11y removal message to use custom clearAnnounce
-    getA11yRemovalMessage: () => '',
+    native: {
+      ...props.downshift?.multipleSelection,
+      getA11yStatusMessage: multipleStatus,
+    },
     ...(props.initialSelectedItems && {
       initialSelectedItems: props.initialSelectedItems.filter(
         checkSelectedItemValidity
@@ -117,19 +200,12 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
     }),
   });
 
-  function isCreatedItem(item) {
-    return (
-      !(typeof item === 'string') &&
-      instanceOfDefaultItemObject(item) &&
-      item.react_magma__created_item
-    );
-  }
-
   function getFilteredItems(unfilteredItems) {
     const selectedIndexes = getSelectedItemIndexes(
       unfilteredItems,
       selectedItems,
-      itemToString
+      itemToString,
+      props.itemToKey ? itemKey : undefined
     );
 
     return unfilteredItems.filter((item, index) => {
@@ -146,39 +222,55 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
     });
   }
 
+  function itemDisabled(item: T, index?: number) {
+    if (props.downshift?.combobox && isCreatedItem(item)) {
+      return false;
+    }
+
+    return (props.isItemDisabled || isItemDisabled)(item, index);
+  }
+
   function defaultNewItemTransform(newItem) {
     return newItem.value;
   }
 
+  function createItem(item) {
+    const { react_magma__created_item, ...createdItem } = item;
+
+    const newItem =
+      react_magma__created_item &&
+      newItemTransform &&
+      typeof newItemTransform === 'function'
+        ? newItemTransform(createdItem)
+        : defaultNewItemTransform(createdItem);
+
+    items && onItemCreated && typeof onItemCreated === 'function'
+      ? onItemCreated(newItem)
+      : updateItemsRef(newItem);
+    if (process.env.NODE_ENV === 'development') {
+      if (!items && !disableCreateItem) {
+        console.warn(
+          'React Magma Warning: Switching from uncontrolled to controlled items. If allowing new items to be created you should handle the onItemCreated event and control the items list in your code.'
+        );
+      }
+    }
+
+    return newItem;
+  }
+
   function defaultOnSelectedItemChange(changes) {
     if (isCreatedItem(changes.selectedItem)) {
-      const { react_magma__created_item, ...createdItem } =
-        changes.selectedItem;
+      const newItem = createItem(changes.selectedItem);
 
-      const newItem =
-        react_magma__created_item &&
-        newItemTransform &&
-        typeof newItemTransform === 'function'
-          ? newItemTransform(createdItem)
-          : defaultNewItemTransform(createdItem);
-
-      items && onItemCreated && typeof onItemCreated === 'function'
-        ? onItemCreated(newItem)
-        : updateItemsRef(newItem);
       addSelectedItem(newItem);
-
-      if (process.env.NODE_ENV === 'development') {
-        if (!items && !disableCreateItem) {
-          console.warn(
-            'React Magma Warning: Switching from uncontrolled to controlled items. If allowing new items to be created you should handle the onItemCreated event and control the items list in your code.'
-          );
-        }
-      }
-    } else if (changes.selectedItem) {
+    } else if (
+      changes.selectedItem !== null &&
+      changes.selectedItem !== undefined
+    ) {
       addSelectedItem(changes.selectedItem);
     }
 
-    if (changes.selectedItem) {
+    if (changes.selectedItem !== null && changes.selectedItem !== undefined) {
       selectItem(null);
       setInputValue('');
     }
@@ -190,25 +282,24 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
     ...comboboxProps
   } = props;
 
-  function handleOnIsOpenChange(changes) {
+  function handleOnIsOpenChange(changes: UseComboboxStateChange<T>) {
     const { isOpen: changedIsOpen } = changes;
 
     if (!changedIsOpen) {
       setDisplayItems(allItems.current);
     }
-
-    onIsOpenChange &&
-      typeof onIsOpenChange === 'function' &&
-      onIsOpenChange(changes);
   }
 
   const filteredItems = getFilteredItems(displayItems);
 
-  function stateReducer(state, actionAndChanges) {
+  function stateReducer(
+    state: UseComboboxState<T>,
+    actionAndChanges: UseComboboxStateChangeOptions<T>
+  ) {
     const { type, changes } = actionAndChanges;
 
     switch (type) {
-      case useCombobox.stateChangeTypes.InputKeyDownEnter: {
+      case DownshiftComboboxStateChangeTypes.InputKeyDownEnter: {
         const newSelectedItem = filteredItems[state.highlightedIndex];
 
         return {
@@ -220,30 +311,22 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
           isOpen: changes.isOpen,
         };
       }
-      case useCombobox.stateChangeTypes.ItemClick:
+      case DownshiftComboboxStateChangeTypes.ItemClick:
         return {
           ...changes,
           inputValue: '',
         };
-      case useCombobox.stateChangeTypes.InputBlur:
+      case DownshiftComboboxStateChangeTypes.InputBlur:
         return {
           ...changes,
           inputValue: '',
-          selectedItem: state.selectedItem ? state.selectedItem : '',
+          selectedItem: state.selectedItem,
         };
-      case useCombobox.stateChangeTypes.InputKeyDownEscape:
-      case useCombobox.stateChangeTypes.ToggleButtonClick:
+      case DownshiftComboboxStateChangeTypes.InputKeyDownEscape:
+      case DownshiftComboboxStateChangeTypes.ToggleButtonClick:
         return {
           ...changes,
           isOpen: changes.isOpen,
-        };
-      case useCombobox.stateChangeTypes.InputKeyDownArrowDown:
-      case useCombobox.stateChangeTypes.InputKeyDownArrowUp:
-        // Keep controlled navigation manually via handleOnKeyDown handler
-        return {
-          ...state,
-          highlightedIndex: state.highlightedIndex,
-          isOpen: true,
         };
       default:
         return {
@@ -267,60 +350,74 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
     getLabelProps,
     getMenuProps,
     getInputProps,
-    getComboboxProps,
     highlightedIndex,
     getItemProps,
     selectItem,
     setHighlightedIndex,
-  } = useCombobox({
+  } = useCombobox<T>({
     ...comboboxProps,
     itemToString,
+    itemToKey: itemKey,
+    isItemDisabled: itemDisabled,
     items: filteredItems,
-    onInputValueChange:
-      onInputValueChange && typeof onInputValueChange === 'function'
-        ? changes => onInputValueChange(changes, setDisplayItems)
-        : changes =>
-            defaultOnInputValueChange(
-              changes,
-              allItems,
-              itemToString,
-              disableCreateItem,
-              setDisplayItems,
-              setHighlightedIndex,
-              handleInputChange,
-              i18n.combobox.createLabel
-            ),
-    onIsOpenChange: handleOnIsOpenChange,
-    onSelectedItemChange: defaultOnSelectedItemChange,
-    stateReducer,
+    onInputValueChange: onInputValueChange
+      ? changes => onInputValueChange(changes, setDisplayItems)
+      : undefined,
+    internalOnInputValueChange: changes => {
+      if (
+        !onInputValueChange ||
+        props.downshift?.combobox?.onInputValueChange
+      ) {
+        defaultOnInputValueChange(
+          changes,
+          allItems,
+          itemToString,
+          disableCreateItem,
+          setDisplayItems,
+          (index: number, nextDisplayItems: T[]) => {
+            filteredHighlight.current = { items: nextDisplayItems, index };
+          },
+          handleInputChange,
+          i18n.combobox.createLabel,
+          itemDisabled
+        );
+      }
+    },
+    internalOnIsOpenChange: handleOnIsOpenChange,
+    onIsOpenChange,
+    internalOnSelectedItemChange: defaultOnSelectedItemChange,
+    onSelectedItemChange: undefined,
+    native: props.downshift?.combobox && {
+      ...props.downshift.combobox,
+      getA11yStatusMessage: menuStatus,
+    },
+    isCreateOption: props.downshift?.combobox ? isCreatedItem : undefined,
+    resolveCreatedItem: props.downshift?.combobox
+      ? index => {
+          const item = filteredItems[index];
+
+          return isCreatedItem(item) ? { item: createItem(item) } : undefined;
+        }
+      : undefined,
+    internalStateReducer: stateReducer,
   });
+
+  useFilteredHighlight(
+    displayItems,
+    isOpen,
+    filteredHighlight,
+    setHighlightedIndex
+  );
 
   function handleRemoveSelectedItem(event: React.SyntheticEvent, selectedItem) {
     event.stopPropagation();
-
-    // Announce the removal of the specific item
-    const itemName = itemToString(selectedItem);
-    const removeMessage = i18n.combobox.multi?.removeItemAnnounce?.replace(
-      /\{selectedItem\}/g,
-      itemName
-    );
-
-    setClearAnnouncement(removeMessage || '');
-
-    // Clear the announcement after a delay
-    if (clearAnnouncementTimeoutRef.current) {
-      clearTimeout(clearAnnouncementTimeoutRef.current);
-    }
-    clearAnnouncementTimeoutRef.current = setTimeout(() => {
-      setClearAnnouncement('');
-    }, 1000);
 
     onRemoveSelectedItem && typeof onRemoveSelectedItem === 'function'
       ? onRemoveSelectedItem(selectedItem)
       : removeSelectedItem(selectedItem);
   }
 
-  function handleInputFocus(event: React.FocusEvent) {
+  function handleInputFocus(event: React.FocusEvent<HTMLInputElement>) {
     setActiveIndex(-1);
 
     onInputFocus && typeof onInputFocus === 'function' && onInputFocus(event);
@@ -330,7 +427,7 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
     ...customComponents,
   });
 
-  function itemsArrayToString(itemsArray: any[]) {
+  function itemsArrayToString(itemsArray: T[]) {
     const allItems = [];
 
     itemsArray.map(item => {
@@ -373,32 +470,10 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
     event.stopPropagation();
 
     if (inputRef.current) {
-      const inputElement = inputRef.current.querySelector('input');
-
-      if (inputElement) {
-        inputElement.focus();
-      }
+      inputRef.current.focus();
     }
 
     reset();
-
-    const selectedItemsText = itemsArrayToString(selectedItems);
-    const clearMessage =
-      selectedItems.length > 1
-        ? i18n.combobox.multi?.clearAnnounce
-            ?.replace(/\{labelText\}/g, labelText)
-            ?.replace(/\{selectedItems\}/g, selectedItemsText)
-        : i18n.combobox.clearAnnounce?.replace(/\{labelText\}/g, labelText);
-
-    setClearAnnouncement(clearMessage || '');
-
-    // Clear the announcement after a delay to allow for re-announcements
-    if (clearAnnouncementTimeoutRef.current) {
-      clearTimeout(clearAnnouncementTimeoutRef.current);
-    }
-    clearAnnouncementTimeoutRef.current = setTimeout(() => {
-      setClearAnnouncement('');
-    }, 1000);
   }
 
   const selectedItemsContent =
@@ -435,26 +510,13 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
       </>
     ) : null;
 
-  function handleOnKeyDown(event: React.KeyboardEvent) {
-    const count = document.querySelectorAll('[aria-modal="true"]').length;
-
+  function handleOnKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     switch (event.key) {
       case 'Escape':
-        if (count >= 1 && inputRef.current) {
-          inputRef.current.focus();
+        if (isOpen) {
+          event.stopPropagation();
+          event.nativeEvent.stopImmediatePropagation();
         }
-        event.nativeEvent.stopImmediatePropagation();
-        break;
-      case 'ArrowDown':
-        setFocusedItem(1, highlightedIndex, filteredItems, setHighlightedIndex);
-        break;
-      case 'ArrowUp':
-        setFocusedItem(
-          -1,
-          highlightedIndex,
-          filteredItems,
-          setHighlightedIndex
-        );
         break;
       default:
         break;
@@ -497,15 +559,19 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
       <ComboboxInput
         ariaDescribedBy={ariaDescribedBy}
         customComponents={customComponents}
-        getComboboxProps={getComboboxProps}
-        getInputProps={options => ({
-          ...getInputProps({
-            ...options,
-            ...getDropdownProps({
-              onKeyDown: handleOnKeyDown,
-              ...(innerRef && { ref: innerRef }),
-            }),
-          }),
+        getInputProps={<Options,>(
+          options?: UseComboboxGetInputPropsOptions & Options,
+          getterOptions?: GetPropsCommonOptions
+        ) => ({
+          ...getInputProps<Options>(
+            {
+              ...options,
+              ...getDropdownProps({
+                ...options,
+              }),
+            },
+            getterOptions
+          ),
         })}
         getToggleButtonProps={getToggleButtonProps}
         inputStyle={inputStyle}
@@ -549,13 +615,16 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
         isOpen={isOpen}
         items={getFilteredItems(displayItems)}
         itemToString={itemToString}
+        itemToKey={props.itemToKey ? itemKey : undefined}
+        isItemDisabled={itemDisabled}
         isLoading={isLoading && isTypeahead}
         maxHeight={itemListMaxHeight || theme.combobox.menu.maxHeight}
         menuStyle={menuStyle}
         setFloating={refs.setFloating}
       />
-      <ItemListAnnouncer isOpen={isOpen} labelText={labelText} />
-      {isClearable && <ClearAnnouncer clearAnnouncement={clearAnnouncement} />}
+      {!props.downshift?.combobox?.getA11yStatusMessage && (
+        <ItemListAnnouncer isOpen={isOpen} labelText={labelText} />
+      )}
     </SelectContainer>
   );
 }

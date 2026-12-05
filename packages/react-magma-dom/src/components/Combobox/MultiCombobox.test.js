@@ -1557,9 +1557,11 @@ describe('MultiCombobox', () => {
 
     await userEvent.click(getByLabelText(/reset selection/i));
 
-    expect(
-      getByText('Label has been cleared. Red, Blue were removed')
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        getByText('Label has been cleared. Red, Blue were removed')
+      ).toBeInTheDocument();
+    });
   });
 
   it('should announce clearing single selected item', async () => {
@@ -1575,7 +1577,9 @@ describe('MultiCombobox', () => {
 
     await userEvent.click(getByLabelText(/reset selection/i));
 
-    expect(getByText('Label has been cleared')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(getByText('Red has been removed')).toBeInTheDocument();
+    });
   });
 
   describe('Accessibility - scrollIntoView', () => {
