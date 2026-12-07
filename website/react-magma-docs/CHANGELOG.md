@@ -1,5 +1,20 @@
 # Change Log
 
+## 7.0.3-next.3
+
+### Patch Changes
+
+- 509341b: ci(axe-linter): add Deque axe accessibility linter action for pull requests
+
+## 7.0.3-next.2
+
+### Patch Changes
+
+- Updated dependencies [dd9312e]
+  - react-magma-dom@7.1.1-next.0
+  - @react-magma/charts@16.0.2-next.0
+  - @react-magma/dropzone@16.1.1-next.0
+
 ## 7.0.3-next.1
 
 ### Patch Changes

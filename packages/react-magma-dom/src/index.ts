@@ -15,7 +15,7 @@ export type {
 export { Alert } from './components/Alert';
 export type { AlertProps } from './components/Alert';
 export { AlertVariant } from './components/AlertBase';
-export { Announce } from './components/Announce';
+export { Announce, AnnouncePoliteness } from './components/Announce';
 export type { AnnounceProps } from './components/Announce';
 export { AppBar, AppBarPosition } from './components/AppBar';
 export type { AppBarProps } from './components/AppBar';

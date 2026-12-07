@@ -1,5 +1,29 @@
 # Change Log
 
+## 7.1.1-next.3
+
+### Patch Changes
+
+- 0b0d7fe: fix(Announce): added missing export `AnnouncePoliteness`
+
+## 7.1.1-next.2
+
+### Patch Changes
+
+- 6dd2003: fix(ToggleButton): allow icon-only buttons without children, make the `children` prop optional
+
+## 7.1.1-next.1
+
+### Patch Changes
+
+- df027c5: chore(Tabs): deprecate `ScrollSpy Tabs`
+
+## 7.1.1-next.0
+
+### Patch Changes
+
+- dd9312e: fix(Popover): rely on native keyboard scrolling for scrollable content
+
 ## 7.1.0
 
 ### Minor Changes

@@ -2,6 +2,10 @@ import React from 'react';
 
 import { toCamelCase } from '../../utils';
 
+/**
+ * @deprecated Planned for removal in an upcoming release due to accessibility
+ * limitations. Avoid using this component in new code.
+ */
 export interface TabScrollSpyPanelProps
   extends React.HTMLAttributes<HTMLDivElement> {
   /*
@@ -19,6 +23,10 @@ export interface TabScrollSpyPanelProps
   testId?: string;
 }
 
+/**
+ * @deprecated Planned for removal in an upcoming release due to accessibility
+ * limitations. Avoid using this component in new code.
+ */
 export const TabScrollSpyPanel = React.forwardRef<
   HTMLDivElement,
   TabScrollSpyPanelProps
