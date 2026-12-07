@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import isPropValid from '@emotion/is-prop-valid';
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 import { transparentize } from 'polished';
@@ -313,7 +314,7 @@ export function buildBadgeBorderColor(props) {
 
 export const baseBadgeStyles = props => css`
   ${props.hasIcon && `align-items: center;`}
-  background: ${props.$disabled
+  background: ${props.isDisabled
     ? buildButtonBackground({
         ...props,
         color: 'primary',
@@ -326,7 +327,7 @@ export const baseBadgeStyles = props => css`
   border-radius: ${props.variant === BadgeVariant.counter
     ? props.theme.spaceScale.spacing06
     : props.theme.borderRadiusExtraSmall};
-  color: ${props.$disabled
+  color: ${props.isDisabled
     ? buildColor({
         ...props,
         color: 'primary',
@@ -375,17 +376,24 @@ const StyledIcon = styled.span<{ iconPosition: 'left' | 'right' }>`
 `;
 
 interface StyledBadgeProps extends BadgeProps {
-  $disabled?: boolean;
   hasIcon?: boolean;
+  isDisabled?: boolean;
 }
 
-const StyledSpan = styled.span<StyledBadgeProps>`
+const shouldForwardBadgeProp = prop =>
+  isPropValid(prop) && prop !== 'isDisabled';
+
+const StyledSpan = styled('span', {
+  shouldForwardProp: shouldForwardBadgeProp,
+})<StyledBadgeProps>`
   ${baseBadgeStyles};
 `;
 
-const StyledButton = styled.button<StyledBadgeProps>`
+const StyledButton = styled('button', {
+  shouldForwardProp: shouldForwardBadgeProp,
+})<StyledBadgeProps>`
   ${baseBadgeStyles};
-  cursor: ${props => (props.$disabled ? 'not-allowed' : 'pointer')};
+  cursor: ${props => (props.isDisabled ? 'not-allowed' : 'pointer')};
 
   &:not(:disabled):focus {
     outline: 2px solid
@@ -446,11 +454,10 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
     return (
       <BadgeComponent
         {...other}
-        $disabled={disabled}
-        aria-disabled={!isClickable && disabled ? true : undefined}
         data-testid={testId}
         disabled={isClickable ? disabled : undefined}
         hasIcon={hasIcon}
+        isDisabled={disabled}
         isInverse={isInverse}
         variant={variant ? variant : BadgeVariant.label}
         weight={weight ? weight : BadgeWeight.default}
