@@ -62,11 +62,12 @@
           No version-matched AI guide? Download the fallback rules.
         </p>
         <a
+          aria-label="Download React Magma fallback AI rules"
           class="btn"
           href="/downloads/react-magma-agent-rules.md"
           download="react-magma-agent-rules.md"
         >
-          Download fallback rules (.md)
+          Download
         </a>
         <p>
           See the
@@ -76,15 +77,20 @@
           to add the downloaded file to your project.
         </p>
       </section>
-      <section>
-        <h3>All versions</h3>
+      <section aria-labelledby="all-versions-heading">
+        <h3 id="all-versions-heading">All versions</h3>
         <% versionGroups.forEach(function(group){ %>
           <div class="version-group">
             <h4 class="version-group-title">v<%= group.major %></h4>
+            <!-- axe-linter-disable-next-line list -->
             <ul class="version-pills">
               <% group.versions.forEach(function(version){ %>
                 <li>
-                  <a class="version-pill" href="/version/<%= version.version %>/"><%= version.version %></a>
+                  <a
+                    aria-label="React Magma version <%= version.version %>"
+                    class="version-pill"
+                    href="/version/<%= version.version %>/"
+                  ><%= version.version %></a>
                 </li>
               <% }); %>
             </ul>

@@ -369,6 +369,10 @@ header h1 {
   font-weight: 600;
 }
 
+.agent-rules .btn {
+  color: #fff;
+}
+
 @media (max-width: 600px) {
   .boxes {
     flex-direction: column;
