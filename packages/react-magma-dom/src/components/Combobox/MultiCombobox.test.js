@@ -881,6 +881,32 @@ describe('MultiCombobox', () => {
     });
   });
 
+  it('should block option changes when disabled while open', async () => {
+    const onSelectedItemsChange = jest.fn();
+    const props = { isMulti: true, labelText, items, onSelectedItemsChange };
+    const { getByLabelText, getByText, rerender } = render(
+      <MultiCombobox {...props} />
+    );
+
+    const renderedCombobox = getByLabelText(labelText, { selector: 'input' });
+
+    await userEvent.click(renderedCombobox);
+
+    expect(getByText(items[1])).toBeInTheDocument();
+
+    rerender(<MultiCombobox {...props} disabled />);
+
+    await userEvent.click(getByText(items[1]));
+
+    expect(onSelectedItemsChange).not.toHaveBeenCalled();
+
+    rerender(<MultiCombobox {...props} />);
+
+    await userEvent.click(getByText(items[1]));
+
+    expect(onSelectedItemsChange).toHaveBeenCalledTimes(1);
+  });
+
   it('when disabled, selected items should not be removable', async () => {
     const { getByLabelText, getByText } = render(
       <MultiCombobox
