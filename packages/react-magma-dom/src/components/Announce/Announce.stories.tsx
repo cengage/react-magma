@@ -2,9 +2,7 @@ import React from 'react';
 
 import { Meta } from '@storybook/react-webpack5';
 
-import { Button } from '../Button';
-
-import { Announce } from '.';
+import { Announce, AnnouncePoliteness, Button } from '../..';
 
 export default {
   component: Announce,
@@ -27,7 +25,9 @@ export const Default = () => {
           Update content
         </Button>
       </p>
-      <Announce>{announceContent}</Announce>
+      <Announce politeness={AnnouncePoliteness.polite}>
+        {announceContent}
+      </Announce>
     </>
   );
 };
