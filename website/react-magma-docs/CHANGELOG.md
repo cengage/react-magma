@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.0.3-next.3
+
+### Patch Changes
+
+- 509341b: ci(axe-linter): add Deque axe accessibility linter action for pull requests
+
 ## 7.0.3-next.2
 
 ### Patch Changes
