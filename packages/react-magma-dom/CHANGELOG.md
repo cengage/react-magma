@@ -1,5 +1,11 @@
 # react-magma-dom
 
+## 6.1.1-v6-next.3
+
+### Patch Changes
+
+- 0a7e850: fix(Announce): added missing export `AnnouncePoliteness`
+
 ## 6.1.1-v6-next.2
 
 ### Patch Changes
