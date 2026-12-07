@@ -2,9 +2,8 @@ import React from 'react';
 
 import { render } from '@testing-library/react';
 
+import { Announce, AnnouncePoliteness } from '../..';
 import { axe } from '../../../axe-helper';
-
-import { Announce } from '.';
 
 describe('Announce', () => {
   it('should find element by testId', () => {
@@ -27,7 +26,7 @@ describe('Announce', () => {
   it('should render the announce with the politeness set to assertive', () => {
     const TEXT = 'Test Text';
     const { getByText } = render(
-      <Announce politeness="assertive">{TEXT}</Announce>
+      <Announce politeness={AnnouncePoliteness.assertive}>{TEXT}</Announce>
     );
 
     expect(getByText(TEXT)).toHaveAttribute('aria-live', 'assertive');
@@ -35,7 +34,9 @@ describe('Announce', () => {
 
   it('should render the announce with the politeness set to off', () => {
     const TEXT = 'Test Text';
-    const { getByText } = render(<Announce politeness="off">{TEXT}</Announce>);
+    const { getByText } = render(
+      <Announce politeness={AnnouncePoliteness.off}>{TEXT}</Announce>
+    );
 
     expect(getByText(TEXT)).toHaveAttribute('aria-live', 'off');
   });
