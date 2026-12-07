@@ -156,6 +156,7 @@ describe('Badge', () => {
     expect(badge).toHaveStyleRule('background', magma.colors.neutral200);
     expect(badge).toHaveStyleRule('color', magma.colors.neutral500);
     expect(badge).toHaveStyleRule('cursor', 'not-allowed');
+    expect(badge).not.toHaveAttribute('isdisabled');
 
     fireEvent.click(badge);
 
@@ -170,7 +171,8 @@ describe('Badge', () => {
     );
     const badge = getByText(TEXT);
 
-    expect(badge).toHaveAttribute('aria-disabled', 'true');
+    expect(badge).not.toHaveAttribute('aria-disabled');
+    expect(badge).not.toHaveAttribute('isdisabled');
     expect(badge).toHaveStyleRule(
       'background',
       transparentize(0.5, magma.colors.neutral900)
