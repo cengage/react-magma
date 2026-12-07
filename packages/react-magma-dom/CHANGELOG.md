@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.1.1-next.3
+
+### Patch Changes
+
+- 0b0d7fe: fix(Announce): added missing export `AnnouncePoliteness`
+
 ## 7.1.1-next.2
 
 ### Patch Changes
