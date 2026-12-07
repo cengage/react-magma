@@ -40,7 +40,7 @@ For more information on using React Magma, see the [React Magma Documentation](h
 
 This site has general usage information, as well as information on all of the available components, including code examples and demos. It also has design guidelines from the UX team with more details about the why and when to use each component in your project.
 
-For instructions on connecting the version-matched React Magma guide to coding agents, see [Using AI Coding Agents](https://react-magma.cengage.com/version/latest/api-intro/introduction/#using-ai-coding-agents).
+For instructions on connecting the version-matched React Magma guide to coding agents, see [Using AI Coding Agents](https://react-magma.cengage.com/version/latest/api-intro/introduction/#using_ai_coding_agents).
 
 ### 🤖 Using React Magma with AI coding agents
 
