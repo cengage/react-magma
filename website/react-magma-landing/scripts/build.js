@@ -125,13 +125,6 @@ const prepareVersionsWithRedirects = versions => {
 };
 
 mkdirp(path.resolve(__dirname, '../dist'));
-const downloadDirectory = path.resolve(__dirname, '../dist/downloads');
-fs.mkdirSync(downloadDirectory, { recursive: true });
-fs.copyFileSync(
-  path.resolve(__dirname, '../../../docs/react-magma-agent-rules.md'),
-  path.resolve(downloadDirectory, 'react-magma-agent-rules.md')
-);
-
 getAllVersions().then(versions => {
   const versionsWithRedirects = prepareVersionsWithRedirects(versions);
 
