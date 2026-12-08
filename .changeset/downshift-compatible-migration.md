@@ -3,4 +3,4 @@
 'react-magma-docs': patch
 ---
 
-feat(Select,Combobox): support Downshift 9.5.0, legacy APIs, and accurate localized announcements.
+feat(Select,Combobox): support Downshift 9.5.0, legacy APIs, accurate localized announcements, and controlled legacy opening with native highlight priority.

@@ -510,6 +510,7 @@ function navigate<Item>(
 type SelectHookProps<Item> = UseSelectProps<Item> & {
   native?: NativeSelectOptions<Item>;
   internalStateReducer?: NativeSelectOptions<Item>['stateReducer'];
+  internalOnIsOpenChange?: (changes: NativeSelectChange<Item>) => void;
   internalOnSelectedItemChange?: (changes: NativeSelectChange<Item>) => void;
   userStateReducer?: UseSelectProps<Item>['stateReducer'];
 };
@@ -541,6 +542,7 @@ export function useSelect<Item>(props: SelectHookProps<Item>) {
       if (!last.current) {
         return;
       }
+      if (key === 'onIsOpenChange') props.internalOnIsOpenChange?.(changes);
       if (key === 'onSelectedItemChange')
         props.internalOnSelectedItemChange?.(changes);
       if (native?.[key]) {

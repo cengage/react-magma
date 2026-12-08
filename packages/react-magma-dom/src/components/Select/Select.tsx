@@ -4,7 +4,6 @@ import { autoUpdate } from '@floating-ui/react-dom';
 import type { UseSelectState, UseSelectStateChangeOptions } from 'downshift';
 import { CloseOutlinedIcon } from 'react-magma-icons';
 
-import { useForkedRef } from '../../utils';
 import {
   useSelect,
   DownshiftSelectStateChangeTypes,
@@ -21,6 +20,8 @@ import { findItemIndex, getItemKey, isItemDisabled, isSameItem } from './utils';
 import { useMagmaFloating } from '../../hooks/useMagmaFloating';
 import { I18nContext } from '../../i18n';
 import { ThemeContext } from '../../theme/ThemeContext';
+import { useForkedRef } from '../../utils';
+import { restoreLegacySelectHighlight } from '../../utils/downshift/legacySelectOpening';
 
 import { SelectProps } from '.';
 
@@ -174,6 +175,7 @@ export function Select<T>(props: SelectProps<T>) {
     highlightedIndex,
     getItemProps,
     reset,
+    setHighlightedIndex,
   } = useSelect<T>({
     ...props,
     initialHighlightedIndex: getValidItemIndex(initialHighlightedIndex),
@@ -183,6 +185,13 @@ export function Select<T>(props: SelectProps<T>) {
       props.navigationMode ??
       (props.circularNavigation === false ? 'bounded' : 'circular'),
     onIsOpenChange,
+    internalOnIsOpenChange: changes =>
+      restoreLegacySelectHighlight(
+        props,
+        props.downshift?.select,
+        changes,
+        setHighlightedIndex
+      ),
     internalStateReducer: stateReducer,
     native: props.downshift?.select,
     userStateReducer: props.stateReducer,
