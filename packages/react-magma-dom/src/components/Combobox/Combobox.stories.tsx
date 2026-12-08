@@ -14,7 +14,12 @@ import { LabelPosition } from '../Label';
 import { SelectOptions } from '../Select';
 import { Spacer } from '../Spacer';
 
-import { Combobox, ComboboxProps, MultiComboboxProps } from '.';
+import {
+  Combobox,
+  ComboboxFilterMode,
+  ComboboxProps,
+  MultiComboboxProps,
+} from '.';
 
 export default {
   title: 'Combobox',
@@ -1571,4 +1576,37 @@ export const LocalizedFallbackMessages = {
     isClearable: true,
     disableCreateItem: true,
   },
+};
+
+function ExternalContainsFilterExample({ isMulti = false }) {
+  const [query, setQuery] = React.useState('');
+  const items = ['Red', 'Blue', 'Green'].filter(item =>
+    item.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <Combobox
+      isMulti={isMulti}
+      labelText="Externally filtered colors"
+      filterMode={ComboboxFilterMode.external}
+      items={items}
+      inputValue={query}
+      disableCreateItem
+      isClearable
+      downshift={{
+        combobox: {
+          onInputValueChange: changes => setQuery(changes.inputValue ?? ''),
+        },
+      }}
+    />
+  );
+}
+
+export const ExternalContainsFilter = {
+  render: ExternalContainsFilterExample,
+};
+
+export const MultiExternalContainsFilter = {
+  render: ExternalContainsFilterExample,
+  args: { isMulti: true },
 };

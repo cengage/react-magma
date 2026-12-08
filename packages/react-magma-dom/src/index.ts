@@ -176,7 +176,11 @@ export {
   SelectStateChangeTypes,
   MultipleSelectionStateChangeTypes,
 } from './components/Select';
-export { Combobox, ComboboxStateChangeTypes } from './components/Combobox';
+export {
+  Combobox,
+  ComboboxFilterMode,
+  ComboboxStateChangeTypes,
+} from './components/Combobox';
 
 export {
   Skeleton,

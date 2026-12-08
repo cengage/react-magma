@@ -288,11 +288,10 @@ export interface UseMultipleSelectionStateChange<Item>
 export interface UseMultipleSelectionStateChangeOptions<Item> {
   type: UseMultipleSelectionStateChangeTypes;
   changes: Partial<UseMultipleSelectionState<Item>>;
-  props: UseMultipleSelectionProps<Item>;
-  index?: number;
-  selectedItem?: Item | null;
-  selectedItems?: Item[];
-  activeIndex?: number;
+  // Preserve Downshift5's published legacy action-data contract. Native actions
+  // keep their independent, precise upstream declarations.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [data: string]: any;
 }
 export interface UseMultipleSelectionProps<Item> {
   selectedItems?: Item[];

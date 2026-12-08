@@ -720,6 +720,8 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
     modernType: string;
   }>();
 
+  const [selectionRevision, setSelectionRevision] = React.useState(0);
+
   function callback(
     key:
       | 'onSelectedItemChange'
@@ -932,12 +934,30 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
       callback('onSelectedItemChange')(changes);
       if (!native?.onSelectedItemChange)
         props.onSelectionChange?.(changes.selectedItem);
+      if (
+        props.selectedItem !== undefined &&
+        props.inputValue === undefined &&
+        !native?.onSelectedItemChange &&
+        !native?.onInputValueChange &&
+        !native?.onStateChange &&
+        !native?.stateReducer &&
+        !props.userStateReducer &&
+        !props.stateReducer &&
+        !props.selectionStateReducer &&
+        (changes.type === useDownshiftCombobox.stateChangeTypes.ItemClick ||
+          changes.type ===
+            useDownshiftCombobox.stateChangeTypes.InputKeyDownEnter ||
+          changes.type ===
+            useDownshiftCombobox.stateChangeTypes.FunctionSelectItem)
+      ) {
+        // Notify the proposal first, then let the owner accept or reject it.
+        setSelectionRevision(revision => revision + 1);
+      }
     },
   });
 
   const previousControlledSelection = React.useRef(props.selectedItem);
-  const [clearRevision, setClearRevision] = React.useState(0);
-  const handledClearRevision = React.useRef(0);
+  const handledSelectionRevision = React.useRef(0);
 
   React.useEffect(() => {
     const previous = previousControlledSelection.current;
@@ -955,7 +975,7 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
     ) {
       // Let v9's controlled-update effect commit first. Pointer leave can make
       // it miss an accepted clear; reducer-owned text must remain untouched.
-      setClearRevision(revision => revision + 1);
+      setSelectionRevision(revision => revision + 1);
     }
   }, [
     props.selectedItem,
@@ -967,12 +987,12 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
   ]);
 
   React.useEffect(() => {
-    if (clearRevision === handledClearRevision.current) {
+    if (selectionRevision === handledSelectionRevision.current) {
       return;
     }
-    handledClearRevision.current = clearRevision;
+    handledSelectionRevision.current = selectionRevision;
     if (
-      props.selectedItem !== null ||
+      props.selectedItem === undefined ||
       props.inputValue !== undefined ||
       native?.stateReducer ||
       props.userStateReducer ||
@@ -981,13 +1001,15 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
     ) {
       return;
     }
-    const inputValue = native?.itemToString ? native.itemToString(null) : '';
+    const inputValue = native?.itemToString
+      ? native.itemToString(props.selectedItem)
+      : stringify(props.selectedItem, props.itemToString);
 
     if (result.inputValue !== inputValue) {
       result.setInputValue(inputValue);
     }
   }, [
-    clearRevision,
+    selectionRevision,
     props.selectedItem,
     props.inputValue,
     props.userStateReducer,
@@ -995,6 +1017,7 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
     props.selectionStateReducer,
     native?.stateReducer,
     native?.itemToString,
+    props.itemToString,
     result.inputValue,
     result.setInputValue,
   ]);

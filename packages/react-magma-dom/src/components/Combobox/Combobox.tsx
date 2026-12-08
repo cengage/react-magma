@@ -15,6 +15,7 @@ import {
 import { instanceOfDefaultItemObject } from '../Select';
 import { ComboboxInput } from './ComboboxInput';
 import {
+  ComboboxFilterMode,
   defaultOnInputValueChange,
   FilteredHighlight,
   useComboboxItems,
@@ -84,6 +85,10 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
 
   // Resolve creation before reducers when they can reject the selection.
   const resolveCreation = !!(props.downshift?.combobox || props.stateReducer);
+
+  const [filterQuery, setFilterQuery] = React.useState(
+    props.inputValue ?? props.initialInputValue ?? props.defaultInputValue ?? ''
+  );
 
   const theme = React.useContext(ThemeContext);
   const i18n = React.useContext(I18nContext);
@@ -216,7 +221,13 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
   }
 
   const [allItems, displayItems, setDisplayItems, updateItemsRef] =
-    useComboboxItems(defaultItems, items);
+    useComboboxItems(defaultItems, items, {
+      mode: props.filterMode,
+      inputValue: props.inputValue ?? filterQuery,
+      itemToString: passedItemToString,
+      disableCreateItem,
+      createLabel: i18n.combobox.createLabel,
+    });
   const filteredHighlight = React.useRef<FilteredHighlight<T>>();
 
   // Cleanup timeout on unmount
@@ -230,7 +241,7 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
 
   function getValidItem(itemToCheck: T, key: string): object {
     // When using Typeahead, don't validate the items
-    if (isTypeahead) {
+    if (isTypeahead || props.filterMode === ComboboxFilterMode.external) {
       return allItems;
     }
 
@@ -295,6 +306,12 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
         !onInputValueChange ||
         props.downshift?.combobox?.onInputValueChange
       ) {
+        if (props.filterMode === ComboboxFilterMode.external) {
+          setFilterQuery(changes.inputValue ?? '');
+          onInputChange?.(changes);
+
+          return;
+        }
         defaultOnInputValueChange(
           changes,
           allItems,
@@ -352,7 +369,9 @@ export function InternalCombobox<T>(props: ComboboxProps<T>) {
     displayItems,
     isOpen,
     filteredHighlight,
-    setHighlightedIndex
+    setHighlightedIndex,
+    props.filterMode === ComboboxFilterMode.external,
+    itemDisabled
   );
 
   const { ClearIndicator } = defaultComponents<T>({

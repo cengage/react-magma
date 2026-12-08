@@ -3,12 +3,14 @@ import * as React from 'react';
 import {
   Combobox,
   ComboboxProps,
+  ComboboxFilterMode,
   defaultI18n,
   DownshiftSelectStateChangeTypes,
   DownshiftMultipleSelectionStateChangeTypes,
   I18nInterface,
   MultiComboboxProps,
   MultiSelectProps,
+  MultipleSelectionStateChangeTypes,
   Select,
   SelectProps,
   SelectStateChangeTypes,
@@ -115,10 +117,10 @@ export const contextualMultiSelectReducer = (
     items={objects}
     isMulti
     stateReducer={(state, action) => {
-      const selectedItems = action.props.selectedItems ?? state.selectedItems;
+      const selectedItems = action.changes.selectedItems ?? state.selectedItems;
       const id: number | undefined = selectedItems[0]?.id;
 
-      // @ts-expect-error Reducer props retain the inferred item shape.
+      // @ts-expect-error Reducer changes retain the inferred item shape.
       selectedItems[0]?.missingProperty;
       expectType<unknown>(id);
 
@@ -132,10 +134,10 @@ export const contextualMultiComboboxReducer = (
     items={objects}
     isMulti
     stateReducer={(state, action) => {
-      const selectedItems = action.props.selectedItems ?? state.selectedItems;
+      const selectedItems = action.changes.selectedItems ?? state.selectedItems;
       const text: string | undefined = selectedItems[0]?.text;
 
-      // @ts-expect-error Reducer props retain the inferred item shape.
+      // @ts-expect-error Reducer changes retain the inferred item shape.
       selectedItems[0]?.missingProperty;
       expectType<unknown>(text);
 
@@ -351,15 +353,15 @@ export const multiStringSelect = (
       expectType<HTMLButtonElement | null>(node);
     }}
     stateReducer={(state, action) => {
-      expectType<string[] | undefined>(action.props.selectedItems);
+      expectType<string[] | undefined>(action.changes.selectedItems);
       expectType<string[]>(state.selectedItems);
-      // @ts-expect-error Multi reducer props are required.
-      const invalid: typeof action = {
+      // Old chip actions did not require a props field.
+      const legacyAction: typeof action = {
         type: action.type,
         changes: action.changes,
       };
 
-      expectType<unknown>(invalid);
+      expectType<unknown>(legacyAction);
 
       return action.changes;
     }}
@@ -377,10 +379,10 @@ export const multiObjectSelect = (
     isMulti
     innerRef={buttonRef}
     stateReducer={(state, action) => {
-      expectType<Color[] | undefined>(action.props.selectedItems);
+      expectType<Color[] | undefined>(action.changes.selectedItems);
       expectType<Color[]>(state.selectedItems);
       // @ts-expect-error Multiple-selection action items retain their fields.
-      action.props.selectedItems?.[0].missingProperty;
+      action.changes.selectedItems?.[0].missingProperty;
 
       return action.changes;
     }}
@@ -404,10 +406,10 @@ export const multiStringCombobox = (
       expectType<HTMLButtonElement | null>(node);
     }}
     stateReducer={(state, action) => {
-      expectType<string[] | undefined>(action.props.selectedItems);
+      expectType<string[] | undefined>(action.changes.selectedItems);
       expectType<string[]>(state.selectedItems);
-      // @ts-expect-error Multi reducer props preserve string items.
-      action.props.selectedItems?.[0].id;
+      // @ts-expect-error Multi reducer changes preserve string items.
+      action.changes.selectedItems?.[0].id;
 
       return action.changes;
     }}
@@ -426,17 +428,17 @@ export const multiObjectCombobox = (
     innerRef={inputRef}
     toggleButtonRef={buttonRef}
     stateReducer={(state, action) => {
-      expectType<Color[] | undefined>(action.props.selectedItems);
+      expectType<Color[] | undefined>(action.changes.selectedItems);
       expectType<Color[]>(state.selectedItems);
-      // @ts-expect-error Multi reducer props are required.
-      const invalid: typeof action = {
+      // Old chip actions did not require a props field.
+      const legacyAction: typeof action = {
         type: action.type,
         changes: action.changes,
       };
 
-      expectType<unknown>(invalid);
+      expectType<unknown>(legacyAction);
       // @ts-expect-error Multiple-selection action items retain their fields.
-      action.props.selectedItems?.[0].missingProperty;
+      action.changes.selectedItems?.[0].missingProperty;
 
       return action.changes;
     }}
@@ -759,3 +761,120 @@ const invalidFallbackTemplate: I18nInterface['select']['singleResultAnnounce'] =
   () => 'one';
 
 expectType<unknown>(invalidFallbackTemplate);
+
+// The deprecated chip action preserves the actual Downshift5 open action-data
+// contract. Neither generic telemetry nor an event-guarded index needs a cast.
+const chipTelemetry: Record<string, unknown> = {};
+
+export const oldChipReducerSource: UseMultipleSelectionProps<Color> = {
+  stateReducer: (state, action) => {
+    for (const key of Object.keys(action)) {
+      chipTelemetry[key] = action[key];
+    }
+    if (action.type === MultipleSelectionStateChangeTypes.SelectedItemClick) {
+      const clicked: Color = state.selectedItems[action.index];
+
+      expectType<Color>(clicked);
+    }
+
+    return { ...state, ...action.changes };
+  },
+};
+
+export const compatibleMultiSelectReducer: MultiSelectProps<Color> = {
+  labelText: 'Legacy chip reducer',
+  items: objects,
+  isMulti: true,
+  stateReducer: (state, action) => {
+    for (const key of Object.keys(action)) {
+      chipTelemetry[key] = action[key];
+    }
+    if (action.type === MultipleSelectionStateChangeTypes.SelectedItemClick) {
+      const clicked: Color = state.selectedItems[action.index];
+
+      expectType<Color>(clicked);
+    }
+
+    return { ...state, ...action.changes };
+  },
+};
+
+export const compatibleMultiComboboxReducer: MultiComboboxProps<Color> = {
+  labelText: 'Legacy chip reducer',
+  items: objects,
+  isMulti: true,
+  stateReducer: (state, action) => {
+    for (const key of Object.keys(action)) {
+      chipTelemetry[key] = action[key];
+    }
+    if (action.type === MultipleSelectionStateChangeTypes.SelectedItemClick) {
+      const clicked: Color = state.selectedItems[action.index];
+
+      expectType<Color>(clicked);
+    }
+
+    return { ...state, ...action.changes };
+  },
+  downshift: {
+    multipleSelection: {
+      stateReducer: (state, action) => {
+        for (const key of Object.keys(action)) {
+          // @ts-expect-error Native action data remains precise, without an open index signature.
+          chipTelemetry[key] = action[key];
+        }
+        if (
+          action.type ===
+          DownshiftMultipleSelectionStateChangeTypes.SelectedItemClick
+        ) {
+          // @ts-expect-error Native optional index is not narrowed by its event type.
+          const clicked = state.selectedItems[action.index];
+
+          expectType<unknown>(clicked);
+        }
+        // @ts-expect-error Native item fields remain constrained to Color.
+        action.selectedItems?.[0].missingProperty;
+
+        return action.changes;
+      },
+    },
+  },
+};
+
+export const externallyFilteredSingle: ComboboxProps<Color> = {
+  labelText: 'Externally filtered items',
+  items: objects,
+  inputValue: 'l',
+  filterMode: ComboboxFilterMode.external,
+  downshift: {
+    combobox: {
+      onInputValueChange: changes => {
+        expectType<string>(changes.inputValue);
+      },
+    },
+  },
+};
+
+export const externallyFilteredMulti: MultiComboboxProps<Color> = {
+  labelText: 'Externally filtered multi items',
+  items: objects,
+  inputValue: 'l',
+  isMulti: true,
+  selectedItems: [],
+  filterMode: ComboboxFilterMode.external,
+};
+
+// @ts-expect-error Only the exported filter modes are accepted.
+const invalidFilterMode: ComboboxProps<Color>['filterMode'] = 'contains';
+
+expectType<unknown>(invalidFilterMode);
+
+export const nativeFilterModeIsNotAnUpstreamOption: ComboboxProps<Color> = {
+  labelText: 'Flat filter ownership',
+  items: objects,
+  downshift: {
+    combobox: {
+      // @ts-expect-error Filter ownership is a shared flat prop, not an upstream hook option.
+      filterMode: ComboboxFilterMode.external,
+    },
+  },
+};

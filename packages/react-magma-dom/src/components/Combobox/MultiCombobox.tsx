@@ -20,6 +20,7 @@ import { useRemovalStatusMessage } from '../../utils/downshift/useRemovalStatusM
 import { instanceOfDefaultItemObject } from '../Select';
 import { ComboboxInput } from './ComboboxInput';
 import {
+  ComboboxFilterMode,
   defaultOnInputValueChange,
   FilteredHighlight,
   useComboboxItems,
@@ -91,7 +92,13 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
   const i18n = React.useContext(I18nContext);
 
   const [allItems, displayItems, setDisplayItems, updateItemsRef] =
-    useComboboxItems(defaultItems, items);
+    useComboboxItems(defaultItems, items, {
+      mode: props.filterMode,
+      inputValue: props.inputValue ?? inputValue,
+      itemToString: passedItemToString,
+      disableCreateItem,
+      createLabel: i18n.combobox.createLabel,
+    });
   const filteredHighlight = React.useRef<FilteredHighlight<T>>();
 
   function isCreatedItem(item: unknown): item is {
@@ -124,7 +131,7 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
 
   function checkSelectedItemValidity(itemToCheck) {
     // When using Typeahead, don't validate the items
-    if (isTypeahead) {
+    if (isTypeahead || props.filterMode === ComboboxFilterMode.external) {
       return allItems;
     }
 
@@ -216,7 +223,8 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
 
       return (
         (!selectedIndexes.has(index) &&
-          itemString.toLowerCase().startsWith(inputValue.toLowerCase())) ||
+          (props.filterMode === ComboboxFilterMode.external ||
+            itemString.toLowerCase().startsWith(inputValue.toLowerCase()))) ||
         isCreatedItem(item)
       );
     });
@@ -368,6 +376,11 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
         !onInputValueChange ||
         props.downshift?.combobox?.onInputValueChange
       ) {
+        if (props.filterMode === ComboboxFilterMode.external) {
+          handleInputChange(changes);
+
+          return;
+        }
         defaultOnInputValueChange(
           changes,
           allItems,
@@ -406,7 +419,10 @@ export function MultiCombobox<T>(props: MultiComboboxProps<T>) {
     displayItems,
     isOpen,
     filteredHighlight,
-    setHighlightedIndex
+    setHighlightedIndex,
+    props.filterMode === ComboboxFilterMode.external,
+    itemDisabled,
+    getFilteredItems
   );
 
   function handleRemoveSelectedItem(event: React.SyntheticEvent, selectedItem) {

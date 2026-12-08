@@ -17,9 +17,12 @@ import {
 } from '../Select';
 import { InternalCombobox } from './Combobox';
 import { MultiCombobox } from './MultiCombobox';
+import { ComboboxFilterMode } from './shared';
 import { useIsInverse } from '../../inverse';
 import { descriptionSuffix, Omit, useGenerateId, XOR } from '../../utils';
 import { LabelPosition } from '../Label';
+
+export { ComboboxFilterMode } from './shared';
 
 export interface ComboboxProps<T extends SelectOptions>
   extends Omit<UseComboboxProps<T>, 'items'>,
@@ -38,6 +41,13 @@ export interface ComboboxProps<T extends SelectOptions>
    * Default selectable options. Allows for an uncontrolled component and internal creation of items. Can be an array of strings or objects
    */
   defaultItems?: T[];
+  /**
+   * Who filters the result list. External mode uses the supplied items without
+   * prefix filtering and retains selections outside those results. Magma still
+   * manages disabled options, selected-item exclusion and the Create action.
+   * @default ComboboxFilterMode.automatic
+   */
+  filterMode?: ComboboxFilterMode;
   /**
    * If true, the new items cannot be created by typing in the text field
    * @default false

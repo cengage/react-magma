@@ -303,6 +303,68 @@ export function Example() {
 }
 ```
 
+## Custom filtering
+
+Automatic prefix filtering remains the default. When your application filters the
+results (for example, a contains search or an async service), set
+`filterMode={ComboboxFilterMode.external}`. Supply the filtered `items`, control
+`inputValue`, and update the query through the native input callback. Native
+callbacks still replace their legacy equivalents; keeping an old display-list
+setter beside a native input callback does not make that setter run.
+
+External results are not an exhaustive catalog: accepted selections remain valid
+when absent from the current result list. Magma still excludes selected items from
+multi options, skips disabled options, and provides the Create action unless
+`disableCreateItem` is set. If you allow creation with controlled `items`, update
+your catalog in `onItemCreated`. Changing `isTypeahead` alone does not transfer
+filter ownership.
+
+```tsx
+import React from 'react';
+
+import { Combobox, ComboboxFilterMode } from 'react-magma-dom';
+
+function FilteredColors({ isMulti }) {
+  const [query, setQuery] = React.useState('');
+  const items = ['Red', 'Blue', 'Green'].filter(item =>
+    item.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <Combobox
+      isMulti={isMulti}
+      labelText={
+        isMulti ? 'Contains search: multiple colors' : 'Contains search: color'
+      }
+      filterMode={ComboboxFilterMode.external}
+      items={items}
+      inputValue={query}
+      disableCreateItem
+      isClearable
+      downshift={{
+        combobox: {
+          onInputValueChange: changes => setQuery(changes.inputValue ?? ''),
+        },
+      }}
+    />
+  );
+}
+
+export function Example() {
+  return (
+    <>
+      <FilteredColors isMulti={false} />
+      <FilteredColors isMulti />
+    </>
+  );
+}
+```
+
+Type `l` in either input to get Blue. Leaving `filterMode` omitted (or using
+`ComboboxFilterMode.automatic`) retains normal prefix matching. Existing legacy
+`onInputValueChange(changes, setDisplayItems)` filtering continues to work without
+external mode; an unrelated native open observer can be migrated independently.
+
 ## Disabled
 
 ```tsx
@@ -1881,6 +1943,13 @@ Default filtering highlights the first enabled result after the filtered list up
 Opening an empty Combobox by clicking the input does not automatically highlight an option, matching the previous version. Opening with ArrowDown highlights the first enabled option; ArrowUp highlights the last enabled option, skipping disabled items at the list edges. Existing selection, explicit no-highlight defaults, and native reducer/controlled highlight decisions retain control. Enter selects an active option; without one, the form may submit.
 
 ### Rejecting a selection while allowing queries
+
+A legacy controlled owner that keeps its accepted `selectedItem` after a click or
+Enter request also keeps that item's displayed label. The selection callback still
+receives the proposed item; typing a query remains independent. Explicit
+`inputValue` and consumer reducers keep authority over text. Native selection,
+input and generic state observers retain their native input contract, while an
+unrelated native open or highlight observer can coexist with legacy ownership.
 
 Typing a query does not commit a selection. The legacy `stateReducer` adapter restores the accepted item's label when a click or Enter proposes a different item, the reducer retains the previous `selectedItem`, and it leaves the proposed input text unchanged. Explicitly customized text remains under the reducer's control. The same rule applies when Escape proposes clearing the selection but the legacy reducer retains it: the input restores the retained item's label. Without a veto, Escape keeps its existing clearing behavior.
 

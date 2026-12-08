@@ -2,12 +2,58 @@ import React from 'react';
 
 import { isItemDisabled } from '../Select/utils';
 
-export function useComboboxItems(defaultItems, items) {
-  const afterInitialRender = React.useRef(false);
-  const allItems = React.useRef(defaultItems || items);
-  const [displayItems, setDisplayItems] = React.useState(defaultItems || items);
+export enum ComboboxFilterMode {
+  automatic = 'automatic',
+  external = 'external',
+}
 
-  function updateItemsRef(newItem) {
+export function useComboboxItems<Item>(
+  defaultItems: Item[] | undefined,
+  items: Item[] | undefined,
+  filterOptions?: {
+    mode?: ComboboxFilterMode;
+    inputValue: string;
+    itemToString: (item: Item) => string;
+    disableCreateItem?: boolean;
+    createLabel: string;
+  }
+) {
+  const afterInitialRender = React.useRef(false);
+  const allItems = React.useRef(defaultItems || items || []);
+  const [displayItems, setDisplayItems] = React.useState(
+    defaultItems || items || []
+  );
+  const { mode, inputValue, itemToString, disableCreateItem, createLabel } =
+    filterOptions || {};
+  const visibleItems = React.useMemo(() => {
+    if (
+      mode !== ComboboxFilterMode.external ||
+      !inputValue ||
+      disableCreateItem ||
+      displayItems.some(
+        item => itemToString(item).toLowerCase() === inputValue.toLowerCase()
+      )
+    ) {
+      return displayItems;
+    }
+    // This UI-only option is resolved before a native consumer receives Item.
+    const createOption = {
+      label: createLabel.replace(/\{inputValue\}/g, inputValue),
+      value: inputValue,
+      react_magma__created_item: true,
+    } as unknown as Item;
+
+    return [...displayItems, createOption];
+  }, [
+    displayItems,
+    mode,
+    inputValue,
+    itemToString,
+    disableCreateItem,
+    createLabel,
+  ]);
+
+  function updateItemsRef(newItem: Item) {
     const newItems = [...allItems.current, newItem];
 
     allItems.current = newItems;
@@ -20,14 +66,13 @@ export function useComboboxItems(defaultItems, items) {
 
       return;
     }
-
-    const cleanItems = items ? items : [];
+    const cleanItems = items || [];
 
     allItems.current = cleanItems;
     setDisplayItems(cleanItems);
   }, [items]);
 
-  return [allItems, displayItems, setDisplayItems, updateItemsRef];
+  return [allItems, visibleItems, setDisplayItems, updateItemsRef] as const;
 }
 
 export interface FilteredHighlight<Item> {
@@ -40,15 +85,42 @@ export function useFilteredHighlight<Item>(
   displayItems: Item[],
   isOpen: boolean,
   pending: React.MutableRefObject<FilteredHighlight<Item> | undefined>,
-  setHighlightedIndex: (index: number) => void
+  setHighlightedIndex: (index: number) => void,
+  external = false,
+  itemDisabled: (item: Item, index: number) => boolean = isItemDisabled,
+  getVisibleItems?: (items: Item[]) => Item[]
 ) {
+  const previousItems = React.useRef(displayItems);
+  const previousVisibleItems = React.useRef(displayItems);
+
   React.useEffect(() => {
+    const visibleItems = external
+      ? (getVisibleItems?.(displayItems) ?? displayItems)
+      : displayItems;
+    const changed =
+      external &&
+      (previousItems.current !== displayItems ||
+        previousVisibleItems.current.length !== visibleItems.length ||
+        previousVisibleItems.current.some(
+          (item, index) => item !== visibleItems[index]
+        ));
+
+    previousItems.current = displayItems;
+    previousVisibleItems.current = visibleItems;
     if (!isOpen) {
       pending.current = undefined;
 
       return;
     }
-    const target = pending.current;
+    const target =
+      external && changed
+        ? {
+            items: displayItems,
+            index: visibleItems.findIndex(
+              (item, index) => !itemDisabled(item, index)
+            ),
+          }
+        : pending.current;
 
     // Input callbacks may queue a different list during this same commit.
     // Wait for that exact list before Downshift validates the requested index.
