@@ -56,15 +56,30 @@
               >Dev Version</a>
           </div>
       </section>
-      <section>
-        <h3>All versions</h3>
+      <section class="agent-rules">
+        <h3>Using an older React Magma version?</h3>
+        <p>
+          No version-matched AI guide? Read the
+          <a href="https://github.com/cengage/react-magma#using-an-older-react-magma-version-use-the-fallback-ai-rules">
+            fallback rules
+          </a>
+          for older releases.
+        </p>
+      </section>
+      <section aria-labelledby="all-versions-heading">
+        <h3 id="all-versions-heading">All versions</h3>
         <% versionGroups.forEach(function(group){ %>
           <div class="version-group">
             <h4 class="version-group-title">v<%= group.major %></h4>
+            <!-- axe-linter-disable-next-line list -->
             <ul class="version-pills">
               <% group.versions.forEach(function(version){ %>
                 <li>
-                  <a class="version-pill" href="/version/<%= version.version %>/"><%= version.version %></a>
+                  <a
+                    aria-label="React Magma version <%= version.version %>"
+                    class="version-pill"
+                    href="/version/<%= version.version %>/"
+                  ><%= version.version %></a>
                 </li>
               <% }); %>
             </ul>
