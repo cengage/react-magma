@@ -1,12 +1,55 @@
 import React from 'react';
 
-import { render, fireEvent } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { addMonths, startOfMonth, subMonths } from 'date-fns';
 
 import { CalendarContext } from './CalendarContext';
 import { CalendarHeader } from './CalendarHeader';
 
+function NavigableHeader({ initialDate, minDate, maxDate }) {
+  const [focusedDate, setFocusedDate] = React.useState(initialDate);
+
+  return (
+    <CalendarContext.Provider
+      value={{
+        focusedDate,
+        minDate,
+        maxDate,
+        setDateFocused: () => {},
+        onPrevMonthClick: () =>
+          setFocusedDate(date => startOfMonth(subMonths(date, 1))),
+        onNextMonthClick: () =>
+          setFocusedDate(date => startOfMonth(addMonths(date, 1))),
+      }}
+    >
+      <CalendarHeader />
+    </CalendarContext.Provider>
+  );
+}
+
 describe('Calendar Header', () => {
   describe('next month button', () => {
+    it('focuses the previous button after entering the last allowed month', async () => {
+      const { getByLabelText } = render(
+        <NavigableHeader
+          initialDate={new Date(2019, 0, 17)}
+          minDate={new Date(2019, 0, 1)}
+          maxDate={new Date(2019, 1, 1)}
+        />
+      );
+      const nextBtn = getByLabelText(label =>
+        label.toLowerCase().includes('navigate forward one month')
+      );
+      const prevBtn = getByLabelText(label =>
+        label.toLowerCase().includes('navigate back one month')
+      );
+      expect(prevBtn).toBeDisabled();
+      await userEvent.click(nextBtn);
+      expect(nextBtn).toBeDisabled();
+      expect(prevBtn).toHaveFocus();
+    });
+
     it('should call to move forward a month when clicking the next month button', () => {
       const focusedDate = new Date(2019, 0, 17);
       const onNextMonthClick = jest.fn();
@@ -54,6 +97,26 @@ describe('Calendar Header', () => {
   });
 
   describe('previous month button', () => {
+    it('focuses the next button after entering the first allowed month', async () => {
+      const { getByLabelText } = render(
+        <NavigableHeader
+          initialDate={new Date(2019, 1, 17)}
+          minDate={new Date(2019, 0, 1)}
+          maxDate={new Date(2019, 1, 28)}
+        />
+      );
+      const nextBtn = getByLabelText(label =>
+        label.toLowerCase().includes('navigate forward one month')
+      );
+      const prevBtn = getByLabelText(label =>
+        label.toLowerCase().includes('navigate back one month')
+      );
+      expect(nextBtn).toBeDisabled();
+      await userEvent.click(prevBtn);
+      expect(prevBtn).toBeDisabled();
+      expect(nextBtn).toHaveFocus();
+    });
+
     it('should call to move backward a month when clicking the previous month button', () => {
       const focusedDate = new Date(2019, 0, 17);
       const onPrevMonthClick = jest.fn();
