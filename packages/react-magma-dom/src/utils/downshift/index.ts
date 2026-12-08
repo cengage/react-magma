@@ -935,6 +935,70 @@ export function useCombobox<Item>(props: ComboboxHookProps<Item>) {
     },
   });
 
+  const previousControlledSelection = React.useRef(props.selectedItem);
+  const [clearRevision, setClearRevision] = React.useState(0);
+  const handledClearRevision = React.useRef(0);
+
+  React.useEffect(() => {
+    const previous = previousControlledSelection.current;
+
+    previousControlledSelection.current = props.selectedItem;
+    if (
+      props.selectedItem === null &&
+      previous !== null &&
+      previous !== undefined &&
+      props.inputValue === undefined &&
+      !native?.stateReducer &&
+      !props.userStateReducer &&
+      !props.stateReducer &&
+      !props.selectionStateReducer
+    ) {
+      // Let v9's controlled-update effect commit first. Pointer leave can make
+      // it miss an accepted clear; reducer-owned text must remain untouched.
+      setClearRevision(revision => revision + 1);
+    }
+  }, [
+    props.selectedItem,
+    props.inputValue,
+    props.userStateReducer,
+    props.stateReducer,
+    props.selectionStateReducer,
+    native?.stateReducer,
+  ]);
+
+  React.useEffect(() => {
+    if (clearRevision === handledClearRevision.current) {
+      return;
+    }
+    handledClearRevision.current = clearRevision;
+    if (
+      props.selectedItem !== null ||
+      props.inputValue !== undefined ||
+      native?.stateReducer ||
+      props.userStateReducer ||
+      props.stateReducer ||
+      props.selectionStateReducer
+    ) {
+      return;
+    }
+    const inputValue = native?.itemToString ? native.itemToString(null) : '';
+
+    if (result.inputValue !== inputValue) {
+      result.setInputValue(inputValue);
+    }
+  }, [
+    clearRevision,
+    props.selectedItem,
+    props.inputValue,
+    props.userStateReducer,
+    props.stateReducer,
+    props.selectionStateReducer,
+    native?.stateReducer,
+    native?.itemToString,
+    result.inputValue,
+    result.setInputValue,
+  ]);
+
   useA11yMessage(props, result, false, !!native?.getA11yStatusMessage);
   useScrollOnOpen(props, result);
 

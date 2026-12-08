@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useCombobox as upstreamCombobox } from 'downshift';
 
 import { Combobox } from '.';
 
@@ -247,6 +248,196 @@ describe.each([false, true])('Combobox migration (isMulti=%s)', isMulti => {
 });
 
 describe('controlled Combobox selection', () => {
+  it('preserves a native veto of the controlled selection text update', () => {
+    const reducer = jest.fn((state, action) =>
+      action.type ===
+      upstreamCombobox.stateChangeTypes.ControlledPropUpdatedSelectedItem
+        ? state
+        : action.changes
+    );
+    const downshift = { combobox: { stateReducer: reducer } };
+    const { rerender } = render(
+      <Combobox
+        labelText="Colors"
+        items={['Red', 'Blue']}
+        selectedItem="Red"
+        downshift={downshift}
+      />
+    );
+
+    rerender(
+      <Combobox
+        labelText="Colors"
+        items={['Red', 'Blue']}
+        selectedItem={null}
+        downshift={downshift}
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveValue('Red');
+    expect(reducer.mock.calls.map(([_state, action]) => action.type)).toEqual([
+      upstreamCombobox.stateChangeTypes.ControlledPropUpdatedSelectedItem,
+    ]);
+  });
+
+  it('preserves custom native commit text when the owner accepts the item', async () => {
+    function Consumer() {
+      const [selectedItem, setSelectedItem] = React.useState(null);
+
+      return (
+        <Combobox
+          labelText="Colors"
+          items={['Red', 'Blue']}
+          selectedItem={selectedItem}
+          downshift={{
+            combobox: {
+              onSelectedItemChange: changes =>
+                setSelectedItem(changes.selectedItem),
+              stateReducer: (_state, action) =>
+                action.type === upstreamCombobox.stateChangeTypes.ItemClick
+                  ? { ...action.changes, inputValue: 'Custom accepted text' }
+                  : action.changes,
+            },
+          }}
+        />
+      );
+    }
+
+    render(<Consumer />);
+    const input = screen.getByRole('combobox');
+
+    await userEvent.click(input);
+    await userEvent.click(screen.getByRole('option', { name: 'Blue' }));
+    expect(input).toHaveValue('Custom accepted text');
+  });
+
+  it.each([false, true])(
+    'does not duplicate normal controlled text updates (StrictMode=%s)',
+    strict => {
+      for (const objects of [false, true]) {
+        const items = objects
+          ? [
+              { label: 'Red', value: 'red' },
+              { label: 'Blue', value: 'blue' },
+            ]
+          : ['Red', 'Blue'];
+
+        for (const next of [items[1], null]) {
+          const onStateChange = jest.fn();
+          const onInputValueChange = jest.fn();
+          const downshift = { combobox: { onStateChange, onInputValueChange } };
+          const wrapper = strict ? React.StrictMode : React.Fragment;
+          const { rerender, unmount } = render(
+            <Combobox
+              labelText="Colors"
+              items={items}
+              selectedItem={items[0]}
+              downshift={downshift}
+            />,
+            { wrapper }
+          );
+
+          rerender(
+            <Combobox
+              labelText="Colors"
+              items={items}
+              selectedItem={next}
+              downshift={downshift}
+            />
+          );
+          expect(screen.getByRole('combobox')).toHaveValue(next ? 'Blue' : '');
+          expect(
+            onStateChange.mock.calls.map(([changes]) => changes.type)
+          ).toEqual([
+            upstreamCombobox.stateChangeTypes.ControlledPropUpdatedSelectedItem,
+          ]);
+          expect(onInputValueChange).toHaveBeenCalledTimes(1);
+          unmount();
+        }
+      }
+    }
+  );
+
+  it('keeps explicit input control independent of an external selection change', () => {
+    const { rerender } = render(
+      <Combobox
+        labelText="Colors"
+        items={['Red', 'Blue']}
+        selectedItem="Red"
+        inputValue="Query"
+      />
+    );
+
+    rerender(
+      <Combobox
+        labelText="Colors"
+        items={['Red', 'Blue']}
+        selectedItem={null}
+        inputValue="Query"
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveValue('Query');
+  });
+
+  it('retains native reducer text and notifies it only once after external clearing', () => {
+    const onInputValueChange = jest.fn();
+    const downshift = {
+      combobox: {
+        onInputValueChange,
+        stateReducer: (_state, action) => ({
+          ...action.changes,
+          inputValue: 'Native text',
+        }),
+      },
+    };
+    const { rerender } = render(
+      <Combobox
+        labelText="Colors"
+        items={['Red', 'Blue']}
+        selectedItem="Red"
+        downshift={downshift}
+      />
+    );
+
+    rerender(
+      <Combobox
+        labelText="Colors"
+        items={['Red', 'Blue']}
+        selectedItem={null}
+        downshift={downshift}
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveValue('Native text');
+    expect(onInputValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not replace an editable query when a selected object keeps its key', () => {
+    const items = [{ id: 1, label: 'Red' }];
+    const itemToKey = item => item?.id;
+    const itemToString = item => item?.label || '';
+    const { rerender } = render(
+      <Combobox
+        labelText="Colors"
+        items={items}
+        selectedItem={items[0]}
+        itemToKey={itemToKey}
+        itemToString={itemToString}
+      />
+    );
+    const input = screen.getByRole('combobox');
+
+    fireEvent.change(input, { target: { value: 'Query' } });
+    rerender(
+      <Combobox
+        labelText="Colors"
+        items={items}
+        selectedItem={{ ...items[0] }}
+        itemToKey={itemToKey}
+        itemToString={itemToString}
+      />
+    );
+    expect(input).toHaveValue('Query');
+  });
+
   it.each(['strings', 'objects'])(
     'supports null and reselection with %s',
     async shape => {

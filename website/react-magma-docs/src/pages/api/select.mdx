@@ -16,200 +16,6 @@ For combobox/autocomplete functionality, please see the <Link to="/api/combobox"
 
 If you are migrating from the Legacy Select, please see the <Link to="/select-migration">Select Migration docs</Link> for details on how to make the transition.
 
-## Downshift 9 compatibility
-
-Select uses Downshift 9.5.0. Existing flat props and legacy event constants continue to work. To migrate one callback or reducer at a time, use `downshift.select`. Multi components additionally accept `downshift.multipleSelection` for chip state. These groups use the original v9 option names and upstream-derived types; no API-version switch is required.
-
-```tsx
-import { Select } from 'react-magma-dom';
-
-<Select
-  labelText="Color"
-  items={['Red', 'Green', 'Blue']}
-  onIsOpenChange={legacyOpenObserver}
-  downshift={{
-    select: {
-      onSelectedItemChange(changes) {
-        // selectedItem can be null. The old onIsOpenChange still works.
-        updateSelection(changes.selectedItem);
-      },
-    },
-  }}
-/>;
-```
-
-A defined native callback replaces only the corresponding consumer legacy callback for that hook. It does not disable Magma's internal selection, filtering, creation, or chip coordination. Native menu `onStateChange` does not replace the independent multiple-selection `onStateChange`. `undefined` falls back to the existing API; a callback returning `''` requests silence and does not trigger a legacy fallback.
-
-For controlled Select opening, the legacy generic `onStateChange` protocol retains a separate `FunctionSetHighlightedIndex` action for owners that accept highlight through that action. A native `onIsOpenChange` observer can coexist with this legacy highlight owner. The follow-up is a real Downshift action, so an applicable legacy reducer can change or reject it.
-
-Supplying native `onHighlightedIndexChange`, native `onStateChange`, or a native `stateReducer` opts opening highlight into native sequencing and disables that extra legacy initialization action. This also applies to an observer-only native highlight callback or reducer: migrate the highlight owner to accept the opening proposal when opting in. The controlled `highlightedIndex` prop remains authoritative. Generic and specific handlers for the original action may both run; coordinate them so they do not write competing values to the same controlled field. Native priority selects callback/reducer slots and prevents this extra legacy initializer from overwriting a natively configured highlight concern; it cannot order arbitrary application state writes across different handlers.
-
-The supported legacy workflow preserves settled opening behavior. It does not promise identical Downshift 5 timer checkpoints or notification counts: native opening can combine open and highlight in one proposal, and the compatibility action is added only for the controlled legacy generic path described above.
-
-<table>
-  <thead>
-    <tr>
-      <th scope="col">Existing contract</th>
-      <th scope="col">Recommended v9 contract</th>
-      <th scope="col">Migration detail</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        Flat <code>onSelectedItemChange</code>, <code>onIsOpenChange</code>,{' '}
-        <code>onHighlightedIndexChange</code>
-      </td>
-      <td>
-        The same name in <code>downshift.select</code>
-      </td>
-      <td>
-        Specific callbacks receive the upstream notification, including nullable
-        selection.
-      </td>
-    </tr>
-    <tr>
-      <td>
-        Flat <code>onStateChange</code>
-      </td>
-      <td>
-        <code>downshift.select.onStateChange</code>
-      </td>
-      <td>
-        Receives <code>type</code> and changed fields, rather than a
-        reconstructed full state. In multi mode the flat callback belongs to{' '}
-        <code>multipleSelection</code>, so use that group for its replacement.
-      </td>
-    </tr>
-    <tr>
-      <td>
-        Flat <code>stateReducer</code>
-      </td>
-      <td>
-        <code>downshift.select.stateReducer</code>
-      </td>
-      <td>
-        Receives native state/action. In multi mode the flat reducer belongs to{' '}
-        <code>multipleSelection</code>.
-      </td>
-    </tr>
-    <tr>
-      <td>
-        Flat multi <code>onActiveIndexChange</code>,{' '}
-        <code>onSelectedItemsChange</code>
-      </td>
-      <td>
-        Same name in <code>downshift.multipleSelection</code>
-      </td>
-      <td>Receives the native multiple-selection payload and event type.</td>
-    </tr>
-    <tr>
-      <td>
-        <code>getA11yStatusMessage</code>
-      </td>
-      <td>
-        <code>downshift.select.getA11yStatusMessage</code>
-      </td>
-      <td>
-        Receives only hook state; derive result counts and previous state in
-        your code when needed.
-      </td>
-    </tr>
-    <tr>
-      <td>
-        <code>getA11ySelectionMessage</code>
-      </td>
-      <td>
-        Native <code>getA11yStatusMessage</code>, or native{' '}
-        <code>onStateChange</code> plus your own live region
-      </td>
-      <td>
-        The specialized callback was removed upstream. Selection-specific
-        messages require detecting the selection change yourself. These are
-        alternatives, not two required props.
-      </td>
-    </tr>
-    <tr>
-      <td>
-        <code>getA11yRemovalMessage</code>
-      </td>
-      <td>
-        <code>downshift.multipleSelection.getA11yStatusMessage</code>, or
-        multiple-selection <code>onStateChange</code> plus your own live region
-      </td>
-      <td>
-        Compare previous/current selectedItems to identify a removed item.
-      </td>
-    </tr>
-    <tr>
-      <td>
-        <code>state.keySoFar</code> in Select
-      </td>
-      <td>
-        <code>state.inputValue</code>
-      </td>
-      <td>Only the legacy Select state retains keySoFar.</td>
-    </tr>
-    <tr>
-      <td>
-        <code>circularNavigation</code>
-      </td>
-      <td>
-        The relevant native <code>stateReducer</code> for custom navigation
-      </td>
-      <td>
-        Downshift v9 has no replacement boolean. The existing Magma prop/default
-        behavior remains supported.
-      </td>
-    </tr>
-    <tr>
-      <td>
-        Migration aliases <code>onSelectionChange</code>,{' '}
-        <code>onSelectionStateChange</code>, <code>selectionStateReducer</code>,{' '}
-        <code>a11yStatusMessage</code>, <code>multipleA11yStatusMessage</code>
-      </td>
-      <td>Corresponding native callbacks/reducer/status generator</td>
-      <td>
-        Aliases remain compatible but are not the native v9 API. Native
-        callbacks take priority for the same concern.
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-Keep shared options such as `items`, selected state, open state, ids, `itemToKey`, `isItemDisabled`, and `scrollIntoView` at the existing component level. They do not need to move or become deprecated merely because they existed before v9. A multi component uses `selectedItems` for chips and the menu hook's transient selection internally. Controlled state remains controlled until the parent updates it; the native callbacks do not introduce an optimistic copy.
-
-The groups accept `stateReducer`, the relevant change callbacks, `getA11yStatusMessage`, and `environment`; the menu group also accepts `itemToString` (and Combobox accepts `onInputValueChange`). They deliberately exclude duplicate `items`, ids, and controlled/default/initial state. A native `itemToString` accepts `Item | null` and is used for both the displayed labels and the hook. The existing flat stringifier remains supported. A native environment includes `Node`; all groups must share the same document, Node constructor, and listener implementations. Reuse one environment object across menu/chip groups; conflicting resources are rejected.
-
-Native reducers run after the agreed Magma behavior produces its proposed changes. Their `action.changes` contains that proposal; they retain native partial-result semantics: `return {}` keeps the previous state, `return state` keeps it, `return action.changes` accepts the proposal, and a partial result updates only those previous-state fields. The adapter does not reapply the proposal afterward. The legacy reducer keeps its existing semantics. Migration aliases that merged results into the proposal are therefore not interchangeable with the native reducer.
-
-Use `DownshiftSelectStateChangeTypes`, `DownshiftComboboxStateChangeTypes`, and `DownshiftMultipleSelectionStateChangeTypes` from `react-magma-dom` for native event comparisons. They reference the installed hook's actual constants, including production values; do not compare native events with hard-coded strings or legacy constants. Existing `SelectStateChangeTypes`, `ComboboxStateChangeTypes`, `MultipleSelectionStateChangeTypes`, and `modernType` retain their compatibility behavior.
-
-```tsx
-<Select
-  isMulti
-  labelText="Colors"
-  items={['Red', 'Green', 'Blue']}
-  selectedItems={selectedColors}
-  downshift={{
-    select: { onIsOpenChange: observeMenu },
-    multipleSelection: {
-      onSelectedItemsChange: changes =>
-        setSelectedColors(changes.selectedItems),
-      stateReducer: (_state, action) => action.changes,
-    },
-  }}
-/>
-```
-
-An explicitly supplied native status callback owns that hook's announcements and replaces its fallback. Multi components provide Magma's localized removal text to Downshift 9's publisher by default. Messages describe accepted changes to `selectedItems`, including keyboard and controlled-prop removals; a rejected controlled update produces no removal message. Removing several items names all removed items. This also works without `isClearable`. `downshift.multipleSelection.getA11yStatusMessage` replaces this formatter; return `''` to silence it. The deprecated `getA11yRemovalMessage` remains accepted for source compatibility but is intentionally not invoked, matching Magma's pre-migration suppression of this callback.
-
-Single components use Downshift's publisher for an explicitly supplied native status callback. Multi components use it for chip messages when no native menu status callback is supplied. Legacy menu status and selection messages retain Magma's compatibility live region. Changing or removing a callback does not cancel a message already queued upstream. When a multi component supplies a native menu status callback, Magma coordinates its text with the effective multiple-selection formatter in one local live region with a 200 ms debounce: Downshift's shared timer would otherwise let silent menu cleanup cancel the chip message. The latest meaningful message wins; an empty message cancels pending text from its own hook, without discarding the other hook's pending text. A later silent batch clears published text, and published text also clears after 500 ms. Callbacks still receive their original v9 states. Changing the document, removing the native menu callback, or unmounting cancels the local queue and removes its region. Exact screen-reader speech depends on the browser and screen reader and should be verified manually; DOM accessibility checks alone do not establish the spoken output.
-
-Single-component clear announcements describe an accepted clear. If a reducer vetoes clearing or controlled selection remains unchanged, no successful-clear message is published. Multi removal messages use stable option identity, so changing a standard option's label while retaining its value does not announce a removal.
-
-Replaced legacy forms are deprecated with their specific migration target; unchanged props remain current. Existing exported legacy types remain available for annotated consumers. Native option-container types are exported as `SelectDownshiftOptions`, `MultiSelectDownshiftOptions`, `ComboboxDownshiftOptions`, and `MultiComboboxDownshiftOptions`; callbacks are contextually inferred from v9. Legacy removal will require a separate major release; no removal date is set.
-
 ## Basic Usage
 
 By default when passing in a `selectedItem` it will be checked to make sure it is in your `items` array. The check will use the `itemToString` function on both the `selectedItem` and each `item` in the array. The default `itemToString` function is able to be used for `items` that are either `strings` or an object with the shape `{label: string; value: string;}`.
@@ -827,6 +633,8 @@ The `onStateChange` function passes a `changes` object that includes properties 
 last state change. The `changes` object also includes a `type` property that describes the action taken
 to change the state. You can see the full list of the types in the [`stateChangeTypes`](/api/select/#state_change_types) section.
 
+Only changed fields are included in `changes`; retain the current controlled value when a field is omitted.
+
 ```tsx
 import React from 'react';
 
@@ -848,24 +656,26 @@ export function Example() {
         updateIsOpen(!isOpen);
         break;
       case SelectStateChangeTypes.ToggleButtonKeyDownArrowDown:
-        updateIsOpen(newChanges.isOpen);
-        updateHighlightedIndex(newChanges.highlightedIndex);
+        updateIsOpen(newChanges.isOpen ?? isOpen);
+        updateHighlightedIndex(newChanges.highlightedIndex ?? highlightedIndex);
         break;
       case SelectStateChangeTypes.ItemMouseMove:
       case SelectStateChangeTypes.FunctionSetHighlightedIndex:
       case SelectStateChangeTypes.MenuKeyDownArrowDown:
       case SelectStateChangeTypes.MenuKeyDownArrowUp:
-        updateHighlightedIndex(newChanges.highlightedIndex);
+        updateHighlightedIndex(newChanges.highlightedIndex ?? highlightedIndex);
         break;
       case SelectStateChangeTypes.MenuKeyDownEscape:
       case SelectStateChangeTypes.MenuBlur:
         updateIsOpen(false);
-        updateHighlightedIndex(newChanges.highlightedIndex);
+        updateHighlightedIndex(newChanges.highlightedIndex ?? highlightedIndex);
         break;
       case SelectStateChangeTypes.ItemClick:
-        updateHighlightedIndex(newChanges.highlightedIndex);
-        updateIsOpen(newChanges.isOpen);
-        updateSelectedItem(newChanges.selectedItem);
+        updateHighlightedIndex(newChanges.highlightedIndex ?? highlightedIndex);
+        updateIsOpen(newChanges.isOpen ?? isOpen);
+        if (newChanges.selectedItem !== undefined) {
+          updateSelectedItem(newChanges.selectedItem);
+        }
         break;
       default:
         break;
@@ -1307,6 +1117,7 @@ import { Select } from 'react-magma-dom';
 
 export function Example() {
   const [selectedItem, updateSelectedItem] = React.useState('');
+  const [selectedItems, updateSelectedItems] = React.useState<string[]>([]);
 
   function onSelectedItemChange(changes) {
     updateSelectedItem(changes.selectedItem);
@@ -1335,8 +1146,10 @@ export function Example() {
         labelStyle={{ fontStyle: 'italic' }}
         labelText="Multi with custom styles"
         messageStyle={{ border: '1px solid blue' }}
-        selectedItem={selectedItem}
-        onSelectedItemChange={onSelectedItemChange}
+        selectedItems={selectedItems}
+        onSelectedItemsChange={changes =>
+          updateSelectedItems(changes.selectedItems)
+        }
       />
     </>
   );
@@ -1664,7 +1477,11 @@ Pass `selectedItem={null}` to clear a controlled string or object selection.
 Update the value with `onSelectionChange`; choosing another option works after clearing.
 
 ```tsx
-function ControlledSelection() {
+import React from 'react';
+
+import { Select } from 'react-magma-dom';
+
+export function Example() {
   const [selectedItem, setSelectedItem] = React.useState<string | null>(null);
 
   return (
@@ -1680,5 +1497,236 @@ function ControlledSelection() {
   );
 }
 ```
+
+## Downshift 9 compatibility
+
+Select uses Downshift 9.5.0. Existing flat props and legacy event constants continue to work. To migrate one callback or reducer at a time, use `downshift.select`. Multi components additionally accept `downshift.multipleSelection` for chip state. These groups use the original v9 option names and upstream-derived types; no API-version switch is required.
+
+```tsx
+import React from 'react';
+
+import { Select } from 'react-magma-dom';
+
+export function Example() {
+  const [selectedItem, updateSelection] = React.useState<string | null>(null);
+  const [isOpen, setIsOpen] = React.useState(false);
+
+  function legacyOpenObserver(changes) {
+    setIsOpen(changes.isOpen);
+  }
+
+  return (
+    <>
+      <Select
+        labelText="Color"
+        items={['Red', 'Green', 'Blue']}
+        selectedItem={selectedItem}
+        onIsOpenChange={legacyOpenObserver}
+        downshift={{
+          select: {
+            onSelectedItemChange(changes) {
+              // selectedItem can be null. The old onIsOpenChange still works.
+              updateSelection(changes.selectedItem ?? null);
+            },
+          },
+        }}
+      />
+      <p>Menu: {isOpen ? 'open' : 'closed'}</p>
+      <p>Selected color: {selectedItem ?? 'None'}</p>
+    </>
+  );
+}
+```
+
+A defined native callback replaces only the corresponding consumer legacy callback for that hook. It does not disable Magma's internal selection, filtering, creation, or chip coordination. Native menu `onStateChange` does not replace the independent multiple-selection `onStateChange`. `undefined` falls back to the existing API; a callback returning `''` requests silence and does not trigger a legacy fallback.
+
+For controlled Select opening, the legacy generic `onStateChange` protocol retains a separate `FunctionSetHighlightedIndex` action for owners that accept highlight through that action. A native `onIsOpenChange` observer can coexist with this legacy highlight owner. The follow-up is a real Downshift action, so an applicable legacy reducer can change or reject it.
+
+Supplying native `onHighlightedIndexChange`, native `onStateChange`, or a native `stateReducer` opts opening highlight into native sequencing and disables that extra legacy initialization action. This also applies to an observer-only native highlight callback or reducer: migrate the highlight owner to accept the opening proposal when opting in. The controlled `highlightedIndex` prop remains authoritative. Generic and specific handlers for the original action may both run; coordinate them so they do not write competing values to the same controlled field. Native priority selects callback/reducer slots and prevents this extra legacy initializer from overwriting a natively configured highlight concern; it cannot order arbitrary application state writes across different handlers.
+
+The supported legacy workflow preserves settled opening behavior. It does not promise identical Downshift 5 timer checkpoints or notification counts: native opening can combine open and highlight in one proposal, and the compatibility action is added only for the controlled legacy generic path described above.
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Existing contract</th>
+      <th scope="col">Recommended v9 contract</th>
+      <th scope="col">Migration detail</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        Flat <code>onSelectedItemChange</code>, <code>onIsOpenChange</code>,{' '}
+        <code>onHighlightedIndexChange</code>
+      </td>
+      <td>
+        The same name in <code>downshift.select</code>
+      </td>
+      <td>
+        Specific callbacks receive the upstream notification, including nullable
+        selection.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Flat <code>onStateChange</code>
+      </td>
+      <td>
+        <code>downshift.select.onStateChange</code>
+      </td>
+      <td>
+        Receives <code>type</code> and changed fields, rather than a
+        reconstructed full state. In multi mode the flat callback belongs to{' '}
+        <code>multipleSelection</code>, so use that group for its replacement.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Flat <code>stateReducer</code>
+      </td>
+      <td>
+        <code>downshift.select.stateReducer</code>
+      </td>
+      <td>
+        Receives native state/action. In multi mode the flat reducer belongs to{' '}
+        <code>multipleSelection</code>.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Flat multi <code>onActiveIndexChange</code>,{' '}
+        <code>onSelectedItemsChange</code>
+      </td>
+      <td>
+        Same name in <code>downshift.multipleSelection</code>
+      </td>
+      <td>Receives the native multiple-selection payload and event type.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>getA11yStatusMessage</code>
+      </td>
+      <td>
+        <code>downshift.select.getA11yStatusMessage</code>
+      </td>
+      <td>
+        Receives only hook state; derive result counts and previous state in
+        your code when needed.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>getA11ySelectionMessage</code>
+      </td>
+      <td>
+        Native <code>getA11yStatusMessage</code>, or native{' '}
+        <code>onStateChange</code> plus your own live region
+      </td>
+      <td>
+        The specialized callback was removed upstream. Selection-specific
+        messages require detecting the selection change yourself. These are
+        alternatives, not two required props.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>getA11yRemovalMessage</code>
+      </td>
+      <td>
+        <code>downshift.multipleSelection.getA11yStatusMessage</code>, or
+        multiple-selection <code>onStateChange</code> plus your own live region
+      </td>
+      <td>
+        Compare previous/current selectedItems to identify a removed item.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>state.keySoFar</code> in Select
+      </td>
+      <td>
+        <code>state.inputValue</code>
+      </td>
+      <td>Only the legacy Select state retains keySoFar.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>circularNavigation</code>
+      </td>
+      <td>
+        The relevant native <code>stateReducer</code> for custom navigation
+      </td>
+      <td>
+        Downshift v9 has no replacement boolean. The existing Magma prop/default
+        behavior remains supported.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Migration aliases <code>onSelectionChange</code>,{' '}
+        <code>onSelectionStateChange</code>, <code>selectionStateReducer</code>,{' '}
+        <code>a11yStatusMessage</code>, <code>multipleA11yStatusMessage</code>
+      </td>
+      <td>Corresponding native callbacks/reducer/status generator</td>
+      <td>
+        Aliases remain compatible but are not the native v9 API. Native
+        callbacks take priority for the same concern.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+Keep shared options such as `items`, selected state, open state, ids, `itemToKey`, `isItemDisabled`, and `scrollIntoView` at the existing component level. They do not need to move or become deprecated merely because they existed before v9. A multi component uses `selectedItems` for chips and the menu hook's transient selection internally. Controlled state remains controlled until the parent updates it; the native callbacks do not introduce an optimistic copy.
+
+The groups accept `stateReducer`, the relevant change callbacks, `getA11yStatusMessage`, and `environment`; the menu group also accepts `itemToString` (and Combobox accepts `onInputValueChange`). They deliberately exclude duplicate `items`, ids, and controlled/default/initial state. A native `itemToString` accepts `Item | null` and is used for both the displayed labels and the hook. The existing flat stringifier remains supported. A native environment includes `Node`; all groups must share the same document, Node constructor, and listener implementations. Reuse one environment object across menu/chip groups; conflicting resources are rejected.
+
+Native reducers run after the agreed Magma behavior produces its proposed changes. Their `action.changes` contains that proposal; they retain native partial-result semantics: `return {}` keeps the previous state, `return state` keeps it, `return action.changes` accepts the proposal, and a partial result updates only those previous-state fields. The adapter does not reapply the proposal afterward. The legacy reducer keeps its existing semantics. Migration aliases that merged results into the proposal are therefore not interchangeable with the native reducer.
+
+Use `DownshiftSelectStateChangeTypes`, `DownshiftComboboxStateChangeTypes`, and `DownshiftMultipleSelectionStateChangeTypes` from `react-magma-dom` for native event comparisons. They reference the installed hook's actual constants, including production values; do not compare native events with hard-coded strings or legacy constants. Existing `SelectStateChangeTypes`, `ComboboxStateChangeTypes`, `MultipleSelectionStateChangeTypes`, and `modernType` retain their compatibility behavior.
+
+```tsx
+import React from 'react';
+
+import { Select } from 'react-magma-dom';
+
+export function Example() {
+  const [selectedColors, setSelectedColors] = React.useState<string[]>([]);
+  const [isOpen, setIsOpen] = React.useState(false);
+
+  function observeMenu(changes) {
+    setIsOpen(changes.isOpen);
+  }
+
+  return (
+    <>
+      <Select
+        isMulti
+        labelText="Colors"
+        items={['Red', 'Green', 'Blue']}
+        selectedItems={selectedColors}
+        downshift={{
+          select: { onIsOpenChange: observeMenu },
+          multipleSelection: {
+            onSelectedItemsChange: changes =>
+              setSelectedColors(changes.selectedItems ?? []),
+            stateReducer: (_state, action) => action.changes,
+          },
+        }}
+      />
+      <p>Menu: {isOpen ? 'open' : 'closed'}</p>
+      <p>Selected colors: {selectedColors.join(', ') || 'None'}</p>
+    </>
+  );
+}
+```
+
+An explicitly supplied native status callback owns that hook's announcements and replaces its fallback. Multi components provide Magma's localized removal text to Downshift 9's publisher by default. Messages describe accepted changes to `selectedItems`, including keyboard and controlled-prop removals; a rejected controlled update produces no removal message. Removing several items names all removed items. This also works without `isClearable`. `downshift.multipleSelection.getA11yStatusMessage` replaces this formatter; return `''` to silence it. The deprecated `getA11yRemovalMessage` remains accepted for source compatibility but is intentionally not invoked, matching Magma's pre-migration suppression of this callback.
+
+Single components use Downshift's publisher for an explicitly supplied native status callback. Multi components use it for chip messages when no native menu status callback is supplied. Legacy menu status and selection messages retain Magma's compatibility live region. Changing or removing a callback does not cancel a message already queued upstream. When a multi component supplies a native menu status callback, Magma coordinates its text with the effective multiple-selection formatter in one local live region with a 200 ms debounce: Downshift's shared timer would otherwise let silent menu cleanup cancel the chip message. The latest meaningful message wins; an empty message cancels pending text from its own hook, without discarding the other hook's pending text. A later silent batch clears published text, and published text also clears after 500 ms. Callbacks still receive their original v9 states. Changing the document, removing the native menu callback, or unmounting cancels the local queue and removes its region. Exact screen-reader speech depends on the browser and screen reader and should be verified manually; DOM accessibility checks alone do not establish the spoken output.
+
+Single-component clear announcements describe an accepted clear. If a reducer vetoes clearing or controlled selection remains unchanged, no successful-clear message is published. Multi removal messages use stable option identity, so changing a standard option's label while retaining its value does not announce a removal.
+
+Replaced legacy forms are deprecated with their specific migration target; unchanged props remain current. Existing exported legacy types remain available for annotated consumers. Native option-container types are exported as `SelectDownshiftOptions`, `MultiSelectDownshiftOptions`, `ComboboxDownshiftOptions`, and `MultiComboboxDownshiftOptions`; callbacks are contextually inferred from v9. Legacy removal will require a separate major release; no removal date is set.
 
 </PageContent>
