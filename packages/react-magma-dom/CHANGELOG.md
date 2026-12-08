@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.1.1-next.4
+
+### Patch Changes
+
+- 68d9930: fix(DatePicker): keep the calendar open when navigating between adjacent allowed months
+
 ## 7.1.1-next.3
 
 ### Patch Changes
