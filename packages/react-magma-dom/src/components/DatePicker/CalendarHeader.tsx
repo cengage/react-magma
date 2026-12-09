@@ -9,19 +9,19 @@ import {
 } from 'react-magma-icons';
 
 import { CalendarContext } from './CalendarContext';
+import { MonthPicker } from './MonthPicker';
 import {
   i18nFormat as format,
   getCurrentMonthAndYear,
   MAX_YEAR,
   MIN_YEAR,
 } from './utils';
+import { YearPicker } from './YearPicker';
 import { I18nContext } from '../../i18n';
 import { ThemeContext } from '../../theme/ThemeContext';
+import { Announce } from '../Announce';
 import { ButtonColor, ButtonType, ButtonVariant } from '../Button';
 import { IconButton } from '../IconButton';
-import { MonthPicker } from './MonthPicker';
-import { YearPicker } from './YearPicker';
-import { Announce } from '../Announce';
 import { VisuallyHidden } from '../VisuallyHidden';
 
 interface CalendarHeaderProps {
@@ -74,6 +74,7 @@ export const CalendarHeader: React.FunctionComponent<
     minDate,
     maxDate,
     setFocusedDate,
+    setDateFocused,
   } = React.useContext(CalendarContext);
   const theme = React.useContext(ThemeContext);
   const i18n = React.useContext(I18nContext);
@@ -83,6 +84,7 @@ export const CalendarHeader: React.FunctionComponent<
   const maxDateOrDefault = maxDate ?? new Date(MAX_YEAR, 11, 31);
   const previousMonthRef = React.useRef<HTMLButtonElement>();
   const nextMonthRef = React.useRef<HTMLButtonElement>();
+  const focusAfterNavigation = React.useRef<'previous' | 'next' | null>(null);
 
   const isDateEarlierThanMinDate = (numberMonths: number) => {
     return (
@@ -101,9 +103,23 @@ export const CalendarHeader: React.FunctionComponent<
   const isDisabledPrevMonth = isDateEarlierThanMinDate(1);
   const isDisabledNextMonth = isDateLaterThanMaxDate(1);
 
+  React.useEffect(() => {
+    if (focusAfterNavigation.current === 'previous' && !isDisabledPrevMonth) {
+      previousMonthRef.current?.focus();
+      focusAfterNavigation.current = null;
+    } else if (
+      focusAfterNavigation.current === 'next' &&
+      !isDisabledNextMonth
+    ) {
+      nextMonthRef.current?.focus();
+      focusAfterNavigation.current = null;
+    }
+  }, [focusedDate, isDisabledPrevMonth, isDisabledNextMonth]);
+
   const onClickPrevMonth = () => {
     if (isDateEarlierThanMinDate(2)) {
-      nextMonthRef.current?.focus();
+      focusAfterNavigation.current = 'next';
+      setDateFocused(false);
     }
 
     if (startOfMonth(maxDateOrDefault) >= startOfMonth(focusedDate)) {
@@ -119,7 +135,8 @@ export const CalendarHeader: React.FunctionComponent<
 
   const onClickNextMonth = () => {
     if (isDateLaterThanMaxDate(2)) {
-      previousMonthRef.current?.focus();
+      focusAfterNavigation.current = 'previous';
+      setDateFocused(false);
     }
 
     if (startOfMonth(minDateOrDefault) <= startOfMonth(focusedDate)) {
