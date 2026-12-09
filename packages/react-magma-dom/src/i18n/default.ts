@@ -82,11 +82,13 @@ export const defaultI18n: I18nInterface = {
   },
   checkboxSelect: {
     allFilteredItemsDeselectedAnnounce:
-      'All matching options deselected. {count} selected overall.',
+      'All selectable matching options deselected. {count} selected in total.',
     allFilteredItemsSelectedAnnounce:
-      'All matching options selected. {count} selected overall.',
-    allItemsDeselectedAnnounce: 'All options deselected. {count} selected.',
-    allItemsSelectedAnnounce: 'All options selected. {count} selected.',
+      'All selectable matching options selected. {count} selected in total.',
+    allItemsDeselectedAnnounce:
+      'All selectable options deselected. {count} selected in total.',
+    allItemsSelectedAnnounce:
+      'All selectable options selected. {count} selected in total.',
     allSelected: 'All selected ({count})',
     applyButtonLabel: 'Apply',
     cancelButtonLabel: 'Cancel',

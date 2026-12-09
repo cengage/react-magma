@@ -275,12 +275,20 @@ describe('CheckboxSelect', () => {
     expect(fieldContainer).toHaveAttribute('data-badge-focused', 'false');
   });
 
-  it('selects and deselects all enabled items', async () => {
+  it('announces the selectable scope when disabled items are present', async () => {
+    const bulkItems = [
+      { disabled: true, label: 'Editor', value: 'editor' },
+      { label: 'Owner', value: 'owner' },
+      { disabled: true, label: 'Reader', value: 'reader' },
+      { label: 'Uploader', value: 'uploader' },
+      { label: 'Viewer', value: 'viewer' },
+    ];
     const onSelectedItemsChange = jest.fn();
-    const { getByRole } = render(
+    const { getByRole, getByText } = render(
       <CheckboxSelect
+        defaultSelectedItems={[bulkItems[0], bulkItems[1]]}
         hasSelectAll
-        items={items}
+        items={bulkItems}
         labelText="Roles"
         onSelectedItemsChange={onSelectedItemsChange}
       />
@@ -288,25 +296,36 @@ describe('CheckboxSelect', () => {
 
     await userEvent.click(getByRole('combobox', { name: 'Roles' }));
     const selectAllOption = getByRole('option', {
-      name: 'Select all options',
+      name: /Select all options/,
     });
 
     await userEvent.click(selectAllOption);
 
     expect(onSelectedItemsChange).toHaveBeenLastCalledWith([
-      items[0],
-      items[1],
-      items[3],
+      bulkItems[0],
+      bulkItems[1],
+      bulkItems[3],
+      bulkItems[4],
     ]);
     expect(selectAllOption).toHaveAttribute('aria-selected', 'true');
     expect(getByRole('option', { name: 'Reader' })).toHaveAttribute(
       'aria-disabled',
       'true'
     );
+    expect(
+      getByText('All selectable options selected. 4 selected in total.', {
+        selector: '[aria-live="polite"]',
+      })
+    ).toBeInTheDocument();
 
     await userEvent.click(selectAllOption);
 
-    expect(onSelectedItemsChange).toHaveBeenLastCalledWith([]);
+    expect(onSelectedItemsChange).toHaveBeenLastCalledWith([bulkItems[0]]);
+    expect(
+      getByText('All selectable options deselected. 1 selected in total.', {
+        selector: '[aria-live="polite"]',
+      })
+    ).toBeInTheDocument();
   });
 
   it('automatically selects required items and prevents them from being changed', async () => {
@@ -411,7 +430,7 @@ describe('CheckboxSelect', () => {
       { label: 'Optional school', value: 'optional-school' },
     ];
     const onSelectedItemsChange = jest.fn();
-    const { getByRole } = render(
+    const { getByRole, getByText } = render(
       <CheckboxSelect
         hasSelectAll
         isItemRequired={item => item.required}
@@ -434,6 +453,11 @@ describe('CheckboxSelect', () => {
       'aria-selected',
       'true'
     );
+    expect(
+      getByText('All selectable options deselected. 1 selected in total.', {
+        selector: '[aria-live="polite"]',
+      })
+    ).toBeInTheDocument();
   });
 
   it('preserves required items in deferred selection', async () => {
@@ -566,7 +590,7 @@ describe('CheckboxSelect', () => {
 
   it('selects only the enabled filtered results', async () => {
     const onSelectedItemsChange = jest.fn();
-    const { getByRole } = render(
+    const { getByRole, getByText } = render(
       <CheckboxSelect
         hasSelectAll
         isFilterable
@@ -584,6 +608,45 @@ describe('CheckboxSelect', () => {
     );
 
     expect(onSelectedItemsChange).toHaveBeenLastCalledWith([items[1]]);
+    expect(
+      getByText(
+        'All selectable matching options selected. 1 selected in total.',
+        { selector: '[aria-live="polite"]' }
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('announces the selectable matching scope when required items remain selected', async () => {
+    const schoolItems = [
+      { label: 'Current school', required: true, value: 'current-school' },
+      { label: 'Assigned school', required: true, value: 'assigned-school' },
+      { label: 'Optional school', value: 'optional-school' },
+    ];
+    const { getByRole, getByText } = render(
+      <CheckboxSelect
+        hasSelectAll
+        isFilterable
+        isItemRequired={item => item.required}
+        items={schoolItems}
+        labelText="Schools"
+      />
+    );
+    const input = getByRole('combobox', { name: 'Schools' });
+
+    await userEvent.type(input, 'school');
+    const selectAllOption = getByRole('option', {
+      name: 'Select all matching options',
+    });
+
+    await userEvent.click(selectAllOption);
+    await userEvent.click(selectAllOption);
+
+    expect(
+      getByText(
+        'All selectable matching options deselected. 2 selected in total.',
+        { selector: '[aria-live="polite"]' }
+      )
+    ).toBeInTheDocument();
   });
 
   it('clarifies the filtered scope when deselecting all matches', async () => {
@@ -615,9 +678,10 @@ describe('CheckboxSelect', () => {
 
     expect(onSelectedItemsChange).toHaveBeenLastCalledWith([items[0]]);
     expect(
-      getByText('All matching options deselected. 1 selected overall.', {
-        selector: '[aria-live="polite"]',
-      })
+      getByText(
+        'All selectable matching options deselected. 1 selected in total.',
+        { selector: '[aria-live="polite"]' }
+      )
     ).toBeInTheDocument();
   });
 
