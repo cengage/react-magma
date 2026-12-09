@@ -1,5 +1,11 @@
 # react-magma-dom
 
+## 6.1.1-v6-next.4
+
+### Patch Changes
+
+- e8d2e9f: fix(DatePicker): keep the calendar open when navigating between adjacent allowed months
+
 ## 6.1.1-v6-next.3
 
 ### Patch Changes
