@@ -740,6 +740,7 @@ export function CheckboxSelect<T extends SelectOptions>(
       getAllDeselectedAnnouncement(requiredSelections.length)
     );
     setFilterValue('');
+    setHighlightedIndex(findFirstEnabledOptionIndex(items));
 
     requestAnimationFrame(() => {
       rootRef.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
@@ -822,6 +823,20 @@ export function CheckboxSelect<T extends SelectOptions>(
     return hasSelectAll ? 0 : firstEnabledItemIndex;
   }
 
+  function findInitialHighlightedOptionIndex(nextFilteredItems: T[]) {
+    const selectedValues =
+      isDeferred && !isOpen ? committedSelectedValues : menuSelectedValues;
+    const firstSelectedItemIndex = nextFilteredItems.findIndex(
+      item => !isItemUnavailable(item) && selectedValues.has(itemToValue(item))
+    );
+
+    if (firstSelectedItemIndex >= 0) {
+      return firstSelectedItemIndex + (hasSelectAll ? 1 : 0);
+    }
+
+    return findFirstEnabledOptionIndex(nextFilteredItems);
+  }
+
   function openMenu(nextFilteredItems = filteredItems) {
     if (!disabled) {
       if (!isOpen && isDeferred) {
@@ -829,7 +844,7 @@ export function CheckboxSelect<T extends SelectOptions>(
       }
 
       setIsOpen(true);
-      setHighlightedIndex(findFirstEnabledOptionIndex(nextFilteredItems));
+      setHighlightedIndex(findInitialHighlightedOptionIndex(nextFilteredItems));
     }
   }
 
@@ -1276,7 +1291,11 @@ export function CheckboxSelect<T extends SelectOptions>(
                   setFilterValue(nextFilterValue);
                   openMenu(getFilteredItems(nextFilterValue));
                 }}
-                onClick={() => openMenu()}
+                onClick={() => {
+                  if (!isOpen) {
+                    openMenu();
+                  }
+                }}
                 placeholder={filterInputPlaceholder}
                 ref={forkedFilterInputRef}
                 style={inputStyle}
