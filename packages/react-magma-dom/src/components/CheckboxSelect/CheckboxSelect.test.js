@@ -366,6 +366,45 @@ describe('CheckboxSelect', () => {
     ).toHaveAccessibleDescription('1 selected');
   });
 
+  it('restores the first enabled option when filtered selections are cleared', async () => {
+    const schoolItems = [
+      { label: 'Lincoln Middle School', required: true, value: 'lincoln' },
+      { label: 'District Online Academy', required: true, value: 'district' },
+      { label: 'Jefferson High School', value: 'jefferson' },
+      { label: 'Roosevelt Elementary School', value: 'roosevelt' },
+      { label: 'Washington STEM Academy', value: 'washington' },
+    ];
+    const { getByRole } = render(
+      <CheckboxSelect
+        isFilterable
+        isItemRequired={item => item.required}
+        items={schoolItems}
+        labelText="Schools"
+      />
+    );
+    const input = getByRole('combobox', { name: 'Schools' });
+
+    await userEvent.type(input, 'Washington');
+    const washingtonOption = getByRole('option', {
+      name: 'Washington STEM Academy',
+    });
+    await userEvent.click(washingtonOption);
+    await userEvent.click(
+      getByRole('button', { name: /Clear all selections/ })
+    );
+
+    const jeffersonOption = getByRole('option', {
+      name: 'Jefferson High School',
+    });
+
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('aria-activedescendant', jeffersonOption.id);
+    expect(washingtonOption).toHaveAttribute('aria-selected', 'false');
+    expect(
+      getByRole('option', { name: 'Lincoln Middle School' })
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('preserves required items when Select all is deselected', async () => {
     const requiredItems = [
       { label: 'Current school', required: true, value: 'current-school' },
@@ -785,6 +824,57 @@ describe('CheckboxSelect', () => {
 
     expect(trigger).toHaveAttribute('aria-activedescendant', ownerOption.id);
     expect(ownerOption).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('highlights the selected option when the menu is reopened', async () => {
+    const { getByRole } = render(
+      <CheckboxSelect isFilterable items={items} labelText="Roles" />
+    );
+    const trigger = getByRole('combobox', { name: 'Roles' });
+
+    await userEvent.click(trigger);
+    const ownerOption = getByRole('option', { name: 'Owner' });
+    await userEvent.click(ownerOption);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(trigger);
+
+    expect(trigger).toHaveAttribute('aria-activedescendant', ownerOption.id);
+  });
+
+  it('highlights the first selected option in list order', async () => {
+    const { getByRole } = render(
+      <CheckboxSelect
+        defaultSelectedItems={[items[3], items[1]]}
+        items={items}
+        labelText="Roles"
+      />
+    );
+    const trigger = getByRole('combobox', { name: 'Roles' });
+
+    await userEvent.click(trigger);
+
+    const ownerOption = getByRole('option', { name: 'Owner' });
+
+    expect(trigger).toHaveAttribute('aria-activedescendant', ownerOption.id);
+  });
+
+  it('preserves the highlighted option when an open filter input is clicked', async () => {
+    const { getByRole } = render(
+      <CheckboxSelect isFilterable items={items} labelText="Roles" />
+    );
+    const trigger = getByRole('combobox', { name: 'Roles' });
+
+    await userEvent.click(trigger);
+    await userEvent.keyboard('{ArrowDown}');
+
+    const ownerOption = getByRole('option', { name: 'Owner' });
+
+    expect(trigger).toHaveAttribute('aria-activedescendant', ownerOption.id);
+
+    await userEvent.click(trigger);
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveAttribute('aria-activedescendant', ownerOption.id);
   });
 
   it('continues keyboard navigation after an option is clicked', async () => {
