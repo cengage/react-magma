@@ -46,6 +46,10 @@ const roles: RoleOption[] = [
   { label: 'Viewer', value: 'viewer' },
 ];
 
+const bulkSelectionRoles: RoleOption[] = roles.map(role =>
+  role.value === 'editor' ? { ...role, disabled: true } : role
+);
+
 const classes: RoleOption[] = [
   { label: 'Alvarez, Maria — Course 1A', value: 'course-1a' },
   { label: 'Alvarez, Maria — Course 1B', value: 'course-1b' },
@@ -251,6 +255,19 @@ export const WithInitialSelectedItems = {
     defaultSelectedItems: [roles[0], roles[1]],
     hasSelectAll: true,
     items: roles,
+    labelText: 'Roles',
+    placeholder: 'Choose roles',
+  },
+};
+
+export const BulkSelectionWithUnavailableItems = {
+  args: {
+    defaultSelectedItems: [bulkSelectionRoles[0], bulkSelectionRoles[1]],
+    hasSelectAll: true,
+    helperMessage:
+      'Editor is selected but unavailable, and Reader is unavailable and unselected. Test Select all before and after filtering the options.',
+    isFilterable: true,
+    items: bulkSelectionRoles,
     labelText: 'Roles',
     placeholder: 'Choose roles',
   },

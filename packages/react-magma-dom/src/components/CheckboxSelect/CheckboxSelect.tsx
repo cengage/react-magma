@@ -646,11 +646,10 @@ export function CheckboxSelect<T extends SelectOptions>(
   }
 
   function getAllDeselectedAnnouncement(selectedCount: number) {
-    const message = requiredItems.length
-      ? checkboxSelectI18n.selectedCount
-      : checkboxSelectI18n.allItemsDeselectedAnnounce;
-
-    return message.replace(/\{count\}/g, String(selectedCount));
+    return checkboxSelectI18n.allItemsDeselectedAnnounce.replace(
+      /\{count\}/g,
+      String(selectedCount)
+    );
   }
 
   function toggleItem(item: T) {
