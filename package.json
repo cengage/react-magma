@@ -36,6 +36,8 @@
     "pretest": "npm run generate-ai --workspace=react-magma-dom && npm run check-ai --workspace=react-magma-dom && lerna run compiler-checks --concurrency=6 --no-progress",
     "postinstall": "npm run build:lite",
     "playwright:test": "lerna exec --scope playwright -- npx playwright test",
+    "preplaywright:axe": "lerna run compiler-checks --scope playwright && lerna run lint:check --scope playwright",
+    "playwright:axe": "AXE_WATCHER=true lerna exec --scope playwright -- npx playwright test --project=chromium",
     "playwright:report": "lerna exec --scope playwright -- npx playwright show-report",
     "playwright:codegen": "lerna exec --scope playwright -- npx playwright codegen",
     "playwright:realtime": "lerna exec --scope playwright -- npx playwright test --ui",
@@ -155,6 +157,7 @@
     "@eslint/plugin-kit": ">=0.3.4"
   },
   "devDependencies": {
+    "@axe-core/watcher": "4.7.1",
     "@playwright/test": "^1.64.1",
     "babel-loader": "^10.0.0",
     "chromatic": "^16.8.0",

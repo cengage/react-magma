@@ -1,4 +1,6 @@
-import { expect, FrameLocator, Locator, test } from '@playwright/test';
+import { FrameLocator, Locator } from '@playwright/test';
+
+import { expect, test } from '../../../fixtures';
 
 const section1Text = 'Content for section one lorem ipsum';
 const section2Text = 'Content for section two lorem ipsum';

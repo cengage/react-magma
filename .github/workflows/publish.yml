@@ -67,12 +67,27 @@ jobs:
       - name: Test
         run: npm test
       - name: Install Playwright Browsers
-        if: github.ref_name == 'dev'
+        if: github.ref_name == 'dev' || github.ref_name == 'v6/dev'
         run: npx playwright install --with-deps
       - name: Run Playwright tests
-        if: github.ref_name == 'dev'
+        if: github.ref_name == 'dev' || github.ref_name == 'v6/dev'
         run: npm run playwright:test
         timeout-minutes: 60
+      - name: Run axe Watcher
+        if: github.ref_name == 'dev' || github.ref_name == 'v6/dev'
+        run: npm run playwright:axe
+        timeout-minutes: 20
+        env:
+          AXE_LINTER_WATCHER_API: ${{ secrets.AXE_LINTER_WATCHER_API }}
+          AXE_WATCHER_PROJECT_ID: ${{ vars.AXE_WATCHER_PROJECT_ID }}
+          AXE_WATCHER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      - name: Upload axe Watcher test report
+        if: always() && (github.ref_name == 'dev' || github.ref_name == 'v6/dev')
+        uses: actions/upload-artifact@v4
+        with:
+          name: axe-watcher-playwright-report
+          path: tests/playwright/axe-report/
+          if-no-files-found: ignore
       - name: Configure NPM
         run: |
           git config --global user.name 'github-bot'
@@ -82,7 +97,7 @@ jobs:
         id: check_files
         uses: andstor/file-existence-action@v1
         with:
-          files: ".changeset/pre.json"
+          files: '.changeset/pre.json'
       - name: Enter Prerelease Mode
         if: endsWith(github.ref_name, 'dev') && steps.check_files.outputs.files_exists == 'false'
         run: |
@@ -208,4 +223,3 @@ jobs:
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-
