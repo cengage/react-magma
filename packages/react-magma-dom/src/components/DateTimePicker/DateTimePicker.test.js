@@ -10,6 +10,49 @@ import { magma } from '../../theme/magma';
 import { DateTimePicker } from '.';
 
 describe('DateTimePicker', () => {
+  it('should close the disabled calendar without changing the date or time and allow selection after enabling', async () => {
+    const onChange = jest.fn();
+    const onDateChange = jest.fn();
+    const onTimeChange = jest.fn();
+    const props = {
+      defaultValue: new Date(2026, 10, 12, 14, 30),
+      labelText: 'Date and time',
+      onChange,
+      onDateChange,
+      onTimeChange,
+    };
+    const { getByLabelText, getByRole, queryByRole, rerender } = render(
+      <DateTimePicker {...props} />
+    );
+
+    onTimeChange.mockClear();
+    await userEvent.click(getByLabelText('Toggle Calendar Widget'));
+    expect(getByRole('dialog')).toBeVisible();
+
+    rerender(<DateTimePicker {...props} disabled />);
+
+    expect(queryByRole('dialog')).not.toBeInTheDocument();
+    expect(getByLabelText('Date and time')).toHaveValue('11/12/2026 2:30 PM');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onDateChange).not.toHaveBeenCalled();
+    expect(onTimeChange).not.toHaveBeenCalled();
+
+    rerender(<DateTimePicker {...props} />);
+
+    expect(queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(getByLabelText('Toggle Calendar Widget'));
+    await userEvent.click(
+      getByRole('button', { name: 'Monday, November 16th 2026' })
+    );
+
+    expect(getByLabelText('Date and time')).toHaveValue('11/16/2026 2:30 PM');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onDateChange).toHaveBeenCalledTimes(1);
+    expect(onTimeChange).not.toHaveBeenCalled();
+    await userEvent.click(getByRole('button', { name: 'Done' }));
+    expect(queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('should find element by testId', () => {
     const testId = 'test-id';
     const { getByTestId } = render(

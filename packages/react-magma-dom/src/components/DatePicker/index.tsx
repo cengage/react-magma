@@ -210,7 +210,8 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 
     const [helperInformationShown, setHelperInformationShown] =
       React.useState<boolean>(false);
-    const [calendarOpened, setCalendarOpened] = React.useState<boolean>(false);
+    const [calendarRequestedOpen, setCalendarOpened] = React.useState(false);
+    const calendarOpened = calendarRequestedOpen && !props.disabled;
     const [dateFocused, setDateFocused] = React.useState<boolean>(false);
 
     const [focusedDate, setFocusedDate] = React.useState<Date>(
@@ -223,19 +224,21 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 
     const ref = useForkedRef(forwardedRef, inputRef);
 
+    React.useImperativeHandle(props.apiRef, () => ({
+      closeDatePickerManually(event) {
+        handleCloseButtonClick(event);
+      },
+      openDatePickerManually(event) {
+        toggleCalendarOpened();
+        inputRef.current.focus();
+      },
+    }));
+
     React.useEffect(() => {
-      if (props.apiRef) {
-        props.apiRef.current = {
-          closeDatePickerManually(event) {
-            handleCloseButtonClick(event);
-          },
-          openDatePickerManually(event) {
-            toggleCalendarOpened();
-            inputRef.current.focus();
-          },
-        };
+      if (props.disabled) {
+        setCalendarOpened(false);
       }
-    }, []);
+    }, [props.disabled]);
 
     React.useEffect(() => {
       if (
@@ -535,6 +538,8 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
       day: Date,
       event: React.SyntheticEvent | React.ChangeEvent
     ) {
+      if (props.disabled) return;
+
       props.onDateChange &&
         typeof props.onDateChange === 'function' &&
         props.onDateChange(day, event);
@@ -582,6 +587,8 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
     }
 
     function toggleCalendarOpened() {
+      if (props.disabled) return;
+
       setCalendarOpened(opened => {
         // Focus on today when opening calendar without a chosen date
         if (!opened && !chosenDate) {
