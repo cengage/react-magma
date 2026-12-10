@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.0.3-next.4
+
+### Patch Changes
+
+- 7ca1cf9: docs: update Empty State usage illustrations
+
 ## 7.0.3-next.3
 
 ### Patch Changes
