@@ -298,6 +298,97 @@ export const DeferredSelection = {
   },
 };
 
+export const RequiredItemWhileOpen = {
+  render: (props: CheckboxSelectProps<RoleOption>) => {
+    const [isEditorRequired, setIsEditorRequired] = React.useState(false);
+    const [updatePending, setUpdatePending] = React.useState(false);
+    const [exampleVersion, setExampleVersion] = React.useState(0);
+    const timeoutRef = React.useRef<ReturnType<typeof setTimeout>>();
+    const scenarioItems = React.useMemo(
+      () => [{ ...roles[0], required: isEditorRequired }, roles[1]],
+      [isEditorRequired]
+    );
+
+    React.useEffect(
+      () => () => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+      },
+      []
+    );
+
+    function scheduleRequiredUpdate() {
+      setUpdatePending(true);
+      timeoutRef.current = setTimeout(() => {
+        setIsEditorRequired(true);
+        setUpdatePending(false);
+      }, 5000);
+    }
+
+    function resetExample() {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      setIsEditorRequired(false);
+      setUpdatePending(false);
+      setExampleVersion(version => version + 1);
+    }
+
+    return (
+      <>
+        <p>
+          Click the timer button, then open the list without selecting anything.
+          Keep it open until the simulated server update makes Editor required.
+          Editor should become checked and unavailable, and the field should
+          show 1 selected. Compare the checkbox with the selection count before
+          pressing Apply or Cancel.
+        </p>
+        <p>
+          Reset example cancels the timer, closes the list, clears the
+          selection, and makes Editor optional again.
+        </p>
+        <ButtonGroup style={{ marginBottom: magma.spaceScale.spacing04 }}>
+          <Button
+            color={ButtonColor.primary}
+            disabled={updatePending || isEditorRequired}
+            onClick={scheduleRequiredUpdate}
+            size={ButtonSize.small}
+          >
+            Make Editor required in 5 seconds
+          </Button>
+          <Button
+            color={ButtonColor.secondary}
+            onClick={resetExample}
+            size={ButtonSize.small}
+          >
+            Reset example
+          </Button>
+        </ButtonGroup>
+        <p role="status">
+          {updatePending
+            ? 'Server update pending. Open the list now.'
+            : isEditorRequired
+              ? 'Server update received: Editor is now required.'
+              : 'Editor is optional. No update scheduled.'}
+        </p>
+        <CheckboxSelect
+          {...props}
+          isItemRequired={item => !!item.required}
+          items={scenarioItems}
+          key={exampleVersion}
+        />
+      </>
+    );
+  },
+  args: {
+    labelText: 'Roles',
+    placeholder: 'Choose roles',
+    selectionBehavior: CheckboxSelectSelectionBehavior.deferred,
+  },
+};
+
 export const FilterableWithSelectAllAndDeferredSelection = {
   args: {
     defaultSelectedItems: [statesAndTerritories[0], statesAndTerritories[1]],
