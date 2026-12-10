@@ -42,6 +42,33 @@ jobs:
       - name: Run Playwright tests
         run: npm run playwright:test
         timeout-minutes: 60
+      - name: Set docs search version
+        shell: bash
+        run: |
+          case "${{ github.base_ref }}" in
+            v4/*) major=4 ;;
+            v5/*) major=5 ;;
+            v6/*) major=6 ;;
+            *) major=7 ;;
+          esac
+
+          # Deploy previews are not crawled by Algolia. Point their search UI at
+          # the newest published release for the target major version so reviewers
+          # can still verify search behavior, styling, and result navigation.
+          tag="$({
+            git tag --list "react-magma-dom@${major}.*" --sort=-version:refname |
+              grep -E '^react-magma-dom@[0-9]+\.[0-9]+\.[0-9]+$' |
+              head -n 1
+          })"
+
+          if [[ -z "$tag" ]]; then
+            echo "::error::No stable react-magma-dom v${major} release tag was found"
+            exit 1
+          fi
+
+          docs_version="${tag#react-magma-dom@}"
+          echo "GATSBY_DOCS_VERSION=$docs_version" >> "$GITHUB_ENV"
+          echo "DocSearch preview results will use react-magma-dom $docs_version"
       - name: Build Docs
         run: npm run build:docs
       - name: Build Storybook
