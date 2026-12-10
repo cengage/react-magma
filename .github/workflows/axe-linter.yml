@@ -31,7 +31,7 @@ jobs:
       # Skip (not fail) when the secret is unavailable, e.g. on Dependabot PRs.
       - name: Checkout
         if: env.AXE_LINTER_API_KEY != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Run axe Linter
         if: env.AXE_LINTER_API_KEY != ''
         # Dependabot bumps this pin on `dev`; cherry-pick bumps into `v6/dev`.

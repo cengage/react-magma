@@ -18,11 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Setup
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           check-latest: true
@@ -80,7 +80,7 @@ jobs:
       - name: Check if Prerelease
         if: endsWith(github.ref_name, 'dev')
         id: check_files
-        uses: andstor/file-existence-action@v1
+        uses: andstor/file-existence-action@v3
         with:
           files: ".changeset/pre.json"
       - name: Enter Prerelease Mode
@@ -131,14 +131,14 @@ jobs:
       - name: Chromatic (update baseline)
         if: github.ref_name == 'dev' || github.ref_name == 'main'
         continue-on-error: true
-        uses: chromaui/action@v16
+        uses: chromaui/action@v17
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           storybookBuildDir: storybook-static
           autoAcceptChanges: true
       - name: Deploy Docs to Netlify (Prerelease)
         if: endsWith(github.ref_name, 'dev')
-        uses: nwtgck/actions-netlify@v1.1
+        uses: nwtgck/actions-netlify@v4.0
         with:
           publish-dir: './website/react-magma-docs/public'
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -152,7 +152,7 @@ jobs:
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
       - name: Deploy Docs to Netlify (Versioned)
         if: endsWith(github.ref_name, 'main')
-        uses: nwtgck/actions-netlify@v1.1
+        uses: nwtgck/actions-netlify@v4.0
         with:
           publish-dir: './website/react-magma-docs/public'
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -166,7 +166,7 @@ jobs:
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
       - name: Deploy Dev Storybook to Netlify
         if: endsWith(github.ref_name, 'dev')
-        uses: nwtgck/actions-netlify@v1.1
+        uses: nwtgck/actions-netlify@v4.0
         with:
           publish-dir: './storybook-static'
           production-branch: ${{ steps.meta.outputs.prod_branch }}
@@ -180,7 +180,7 @@ jobs:
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
       - name: Deploy Latest Storybook to Netlify
         if: endsWith(github.ref_name, 'main')
-        uses: nwtgck/actions-netlify@v1.1
+        uses: nwtgck/actions-netlify@v4.0
         with:
           publish-dir: './storybook-static'
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -196,7 +196,7 @@ jobs:
         run: npm run build:landing
       - name: Update landing page on Netlify
         if: github.ref_name == 'main' || github.ref_name == 'v6/main'
-        uses: nwtgck/actions-netlify@v1.1
+        uses: nwtgck/actions-netlify@v4.0
         with:
           publish-dir: './website/react-magma-landing/dist'
           github-token: ${{ secrets.GITHUB_TOKEN }}
