@@ -15,12 +15,12 @@ npm run playwright:axe
 
 | Environment variable     | Value                                                          |
 | ------------------------ | -------------------------------------------------------------- |
-| `AXE_LINTER_WATCHER_API` | Axe **Developer Hub** API key; use a project admin's key in CI |
+| `AXE_WATCHER_API_KEY`    | Axe **Developer Hub** API key; use a project admin's key in CI |
 | `AXE_WATCHER_PROJECT_ID` | Project ID from the project's Configure page in Developer Hub  |
 | `AXE_WATCHER_SERVER_URL` | Optional server URL; defaults to `https://axe.deque.com`       |
 
 Keep credentials in your local environment or GitHub Actions settings. In CI,
-the API key is the repository secret `AXE_LINTER_WATCHER_API`, and the project
+the API key is the repository secret `AXE_WATCHER_API_KEY`, and the project
 ID is the repository variable `AXE_WATCHER_PROJECT_ID`.
 
 This setup supports `dev` (v7) and `v6/dev` (v6). PRs to either active

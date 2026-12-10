@@ -2,4 +2,4 @@
 'react-magma-docs': patch
 ---
 
-ci(Playwright): add axe Watcher scans of existing Storybook tests
+ci(Playwright): add axe Watcher Storybook scans using the configured API key secret

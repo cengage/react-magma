@@ -6,14 +6,14 @@ function createTest(): typeof base {
     return base;
   }
 
-  const apiKey = process.env.AXE_LINTER_WATCHER_API;
+  const apiKey = process.env.AXE_WATCHER_API_KEY;
   const projectId = process.env.AXE_WATCHER_PROJECT_ID;
   const isGitHubActions = process.env.GITHUB_ACTIONS === 'true';
   const storySelector = '#storybook-preview-iframe, body.sb-show-main';
 
   if (!apiKey || !projectId) {
     throw new Error(
-      'axe Watcher requires AXE_LINTER_WATCHER_API and AXE_WATCHER_PROJECT_ID.'
+      'axe Watcher requires AXE_WATCHER_API_KEY and AXE_WATCHER_PROJECT_ID.'
     );
   }
 
