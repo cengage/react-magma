@@ -1,5 +1,11 @@
 # Change Log
 
+## 6.0.4-v6-next.3
+
+### Patch Changes
+
+- 77de9cd: docs: update Empty State usage illustrations
+
 ## 6.0.4-v6-next.2
 
 ### Patch Changes
