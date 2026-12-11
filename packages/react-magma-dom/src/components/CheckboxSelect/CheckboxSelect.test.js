@@ -1031,6 +1031,26 @@ describe('CheckboxSelect', () => {
     expect(trigger).toHaveAttribute('aria-activedescendant', ownerOption.id);
   });
 
+  it('preserves the highlighted option when the search icon is clicked', async () => {
+    const { getByRole, getByTestId } = render(
+      <CheckboxSelect isFilterable items={items} labelText="Roles" />
+    );
+    const trigger = getByRole('combobox', { name: 'Roles' });
+
+    await userEvent.click(trigger);
+    await userEvent.keyboard('{ArrowDown}');
+
+    const ownerOption = getByRole('option', { name: 'Owner' });
+
+    expect(trigger).toHaveAttribute('aria-activedescendant', ownerOption.id);
+
+    await userEvent.click(getByTestId('checkboxSelect-filterIndicator'));
+
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveAttribute('aria-activedescendant', ownerOption.id);
+  });
+
   it('continues keyboard navigation after an option is clicked', async () => {
     const { getByRole } = render(
       <CheckboxSelect isFilterable items={items} labelText="Roles" />
