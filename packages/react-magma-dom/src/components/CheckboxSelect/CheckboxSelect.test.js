@@ -483,6 +483,96 @@ describe('CheckboxSelect', () => {
     expect(onSelectedItemsChange).toHaveBeenLastCalledWith(requiredItems);
   });
 
+  it('synchronizes newly required items with an open deferred selection', async () => {
+    const optionalItems = [
+      { label: 'Editor', required: false, value: 'editor' },
+      { label: 'Owner', required: false, value: 'owner' },
+    ];
+    const requiredItems = [
+      { ...optionalItems[0], required: true },
+      optionalItems[1],
+    ];
+    const { getByRole, rerender } = render(
+      <CheckboxSelect
+        isItemRequired={item => item.required}
+        items={optionalItems}
+        labelText="Roles"
+        selectionBehavior={CheckboxSelectSelectionBehavior.deferred}
+      />
+    );
+
+    const trigger = getByRole('combobox', { name: 'Roles' });
+    await userEvent.click(trigger);
+
+    rerender(
+      <CheckboxSelect
+        isItemRequired={item => item.required}
+        items={requiredItems}
+        labelText="Roles"
+        selectionBehavior={CheckboxSelectSelectionBehavior.deferred}
+      />
+    );
+
+    expect(getByRole('option', { name: 'Editor' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(getByRole('option', { name: 'Editor' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    expect(trigger).toHaveAccessibleDescription('1 selected');
+    expect(getByRole('button', { name: 'Apply' })).toBeDisabled();
+  });
+
+  it('preserves pending deferred selections when an item becomes required', async () => {
+    const optionalItems = [
+      { label: 'Editor', required: false, value: 'editor' },
+      { label: 'Owner', required: false, value: 'owner' },
+    ];
+    const requiredItems = [
+      { ...optionalItems[0], required: true },
+      optionalItems[1],
+    ];
+    const onSelectedItemsChange = jest.fn();
+    const { getByRole, rerender } = render(
+      <CheckboxSelect
+        isItemRequired={item => item.required}
+        items={optionalItems}
+        labelText="Roles"
+        onSelectedItemsChange={onSelectedItemsChange}
+        selectionBehavior={CheckboxSelectSelectionBehavior.deferred}
+      />
+    );
+
+    await userEvent.click(getByRole('combobox', { name: 'Roles' }));
+    await userEvent.click(getByRole('option', { name: 'Owner' }));
+
+    rerender(
+      <CheckboxSelect
+        isItemRequired={item => item.required}
+        items={requiredItems}
+        labelText="Roles"
+        onSelectedItemsChange={onSelectedItemsChange}
+        selectionBehavior={CheckboxSelectSelectionBehavior.deferred}
+      />
+    );
+
+    expect(getByRole('option', { name: 'Editor' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(getByRole('option', { name: 'Owner' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(getByRole('button', { name: 'Apply' })).toBeEnabled();
+
+    await userEvent.click(getByRole('button', { name: 'Apply' }));
+
+    expect(onSelectedItemsChange).toHaveBeenLastCalledWith(requiredItems);
+  });
+
   it('separates and indents items beneath the Select all option', async () => {
     const { getByRole, getByTestId } = render(
       <CheckboxSelect hasSelectAll items={items} labelText="Roles" />
