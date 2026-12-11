@@ -1,17 +1,19 @@
 import * as React from 'react';
 
-import {
-  useMultipleSelection,
-  UseMultipleSelectionProps,
-  useSelect,
-  UseSelectProps,
-} from 'downshift';
-
 import { SelectComponents } from './components';
 import { MultiSelect } from './MultiSelect';
 import { Select as InternalSelect } from './Select';
 import { useIsInverse } from '../../inverse';
 import { descriptionSuffix, Omit, useGenerateId, XOR } from '../../utils';
+import {
+  useMultipleSelection,
+  UseMultipleSelectionProps,
+  useSelect,
+  resolveNativeOptions,
+  SelectDownshiftOptions,
+  MultiSelectDownshiftOptions,
+  UseSelectProps,
+} from '../../utils/downshift';
 import { LabelPosition } from '../Label';
 
 export type SelectOptions =
@@ -117,6 +119,8 @@ export interface SelectProps<T extends SelectOptions>
    * Content above the select. For use with Icon Buttons to relay information.
    */
   additionalContent?: React.ReactNode;
+  /** Native Downshift v9 contracts. Explicit native callbacks take precedence over their legacy counterparts. */
+  downshift?: SelectDownshiftOptions<T>;
   /**
    * Id of the element that describes the select trigger button
    */
@@ -130,7 +134,10 @@ export interface SelectProps<T extends SelectOptions>
    */
   hasError?: boolean;
   /**
-   * Reference to the trigger button element in the select
+   * Reference to the trigger element in the select.
+   * @remarks The trigger currently renders a div with role="combobox". The
+   * historical button-ref declaration is retained for compatibility;
+   * button-only DOM members are not guaranteed at runtime.
    */
   innerRef?: React.Ref<HTMLButtonElement>;
   /**
@@ -165,7 +172,10 @@ export interface SelectProps<T extends SelectOptions>
 
 export interface MultiSelectProps<T extends SelectOptions>
   extends UseMultipleSelectionProps<T>,
-    Omit<SelectProps<T>, 'onStateChange' | 'stateReducer' | 'isMulti'>,
+    Omit<
+      SelectProps<T>,
+      'onStateChange' | 'stateReducer' | 'isMulti' | 'downshift'
+    >,
     InternalMultiProps<T> {
   /**
    * @internal
@@ -179,6 +189,8 @@ export interface MultiSelectProps<T extends SelectOptions>
    * @internal
    */
   isMulti: true;
+  /** Native menu and chip hook contracts, independently configurable. */
+  downshift?: MultiSelectDownshiftOptions<T>;
 }
 
 export function instanceOfMultiSelect<T>(
@@ -217,7 +229,17 @@ export const SelectStateChangeTypes = useSelect.stateChangeTypes;
 export const MultipleSelectionStateChangeTypes =
   useMultipleSelection.stateChangeTypes;
 
-export function Select<T>(props: XORSelectProps<T>) {
+export function Select<T>(passedProps: XORSelectProps<T>) {
+  const props = {
+    ...passedProps,
+    ...resolveNativeOptions(
+      passedProps.downshift?.select,
+      passedProps.downshift && 'multipleSelection' in passedProps.downshift
+        ? passedProps.downshift.multipleSelection
+        : undefined
+    ),
+  };
+
   const {
     containerStyle,
     id: defaultId,

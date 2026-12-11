@@ -6,6 +6,7 @@ import { HelpIcon } from 'react-magma-icons';
 import { axe } from '../../../axe-helper';
 import { defaultI18n } from '../../i18n/default';
 import { magma } from '../../theme/magma';
+import { DownshiftSelectStateChangeTypes } from '../../utils/downshift';
 import { ButtonSize, ButtonType, ButtonVariant } from '../Button';
 import { IconButton } from '../IconButton';
 import { LabelPosition } from '../Label';
@@ -18,6 +19,74 @@ import userEvent from '@testing-library/user-event';
 describe('Select', () => {
   const labelText = 'Label';
   const items = ['Red', 'Blue', 'Green'];
+
+  it('should scroll the highlighted option inside its own menu', async () => {
+    const scrolledItems = [];
+    const previousScrollIntoView = Element.prototype.scrollIntoView;
+
+    Element.prototype.scrollIntoView = function () {
+      scrolledItems.push(this.textContent);
+    };
+
+    try {
+      render(
+        <>
+          <Select
+            labelText="First menu"
+            items={['First option']}
+            isOpen
+            highlightedIndex={0}
+          />
+          <Select
+            labelText="Second menu"
+            items={['Second option']}
+            isOpen
+            highlightedIndex={0}
+          />
+        </>
+      );
+
+      await waitFor(() => {
+        expect(scrolledItems).toContain('Second option');
+      });
+    } finally {
+      Element.prototype.scrollIntoView = previousScrollIntoView;
+    }
+  });
+
+  it('should keep focus on the trigger while selecting with the keyboard', async () => {
+    const { getByRole, getByTestId } = render(
+      <Select labelText={labelText} items={items} />
+    );
+    const trigger = getByRole('combobox');
+
+    act(() => trigger.focus());
+    await userEvent.keyboard('{Enter}{ArrowDown}{Enter}');
+
+    expect(getByTestId('selectedItemText')).toHaveTextContent('Blue');
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('should close only the open menu on Escape and then close its modal', async () => {
+    const { getByRole, queryByRole } = render(
+      <Modal isOpen>
+        <Select labelText={labelText} items={items} />
+      </Modal>
+    );
+    const trigger = getByRole('combobox');
+
+    await userEvent.click(trigger);
+    expect(getByRole('listbox')).toBeVisible();
+
+    await userEvent.keyboard('{Escape}');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(getByRole('dialog')).toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(queryByRole('dialog')).not.toBeInTheDocument());
+  });
 
   it('should render a select with items', async () => {
     const { getByLabelText, getByText } = render(
@@ -1167,4 +1236,209 @@ describe('Select', () => {
       ).toBe(true);
     });
   });
+});
+
+describe('Select accepted clear announcements', () => {
+  it.each(['native', 'legacy', 'controlled'])(
+    'does not announce a clear rejected by the %s owner',
+    async owner => {
+      const retainSelection = state => state;
+      const { getByTestId, queryByText } = render(
+        <Select
+          labelText="Color"
+          items={['Red', 'Blue']}
+          initialSelectedItem="Red"
+          isClearable
+          {...(owner === 'native'
+            ? { downshift: { select: { stateReducer: retainSelection } } }
+            : owner === 'legacy'
+              ? { stateReducer: retainSelection }
+              : { selectedItem: 'Red' })}
+        />
+      );
+
+      await userEvent.click(getByTestId('clearIndicator'));
+      expect(getByTestId('selectedItemText')).toHaveTextContent('Red');
+      expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+    }
+  );
+
+  it.each(['native', 'legacy'])(
+    'announces an actual clear accepted by the %s reducer',
+    async owner => {
+      const acceptSelection = (_state, action) => action.changes;
+      const { getByTestId, getByText } = render(
+        <Select
+          labelText="Color"
+          items={['Red', 'Blue']}
+          initialSelectedItem="Red"
+          isClearable
+          {...(owner === 'native'
+            ? { downshift: { select: { stateReducer: acceptSelection } } }
+            : { stateReducer: acceptSelection })}
+        />
+      );
+
+      await userEvent.click(getByTestId('clearIndicator'));
+      expect(getByTestId('selectedItemText')).not.toHaveTextContent('Red');
+      expect(getByText('Color has been cleared')).toBeInTheDocument();
+    }
+  );
+
+  it('does not announce a clear when reset restores a selected default', async () => {
+    const { getByTestId, queryByText } = render(
+      <Select
+        labelText="Color"
+        items={['Red', 'Blue']}
+        initialSelectedItem="Red"
+        defaultSelectedItem="Blue"
+        isClearable
+      />
+    );
+
+    await userEvent.click(getByTestId('clearIndicator'));
+    expect(getByTestId('selectedItemText')).toHaveTextContent('Blue');
+    expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+  });
+});
+
+describe('Select delayed controlled clear announcements', () => {
+  it.each([false, true])(
+    'announces when a controlled owner accepts reset in a later commit (native=%s)',
+    native => {
+      let acceptClear;
+      function Consumer() {
+        const [selectedItem, setSelectedItem] = React.useState('Red');
+        const onSelectedItemChange = changes => {
+          acceptClear = () => setSelectedItem(changes.selectedItem);
+        };
+
+        return (
+          <Select
+            labelText="Color"
+            items={['Red', 'Blue']}
+            isClearable
+            selectedItem={selectedItem}
+            {...(native
+              ? { downshift: { select: { onSelectedItemChange } } }
+              : { onSelectedItemChange })}
+          />
+        );
+      }
+      const { getByTestId, getByText, queryByText } = render(<Consumer />);
+
+      fireEvent.click(getByTestId('clearIndicator'));
+      expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+      act(() => acceptClear());
+      expect(getByText('Color has been cleared')).toBeInTheDocument();
+    }
+  );
+
+  it('discards a pending clear when another selection is accepted', () => {
+    let updateSelection;
+    function Consumer() {
+      const [selectedItem, setSelectedItem] = React.useState('Red');
+
+      updateSelection = setSelectedItem;
+
+      return (
+        <Select
+          labelText="Color"
+          items={['Red', 'Blue']}
+          isClearable
+          selectedItem={selectedItem}
+        />
+      );
+    }
+    const { getByTestId, queryByText } = render(<Consumer />);
+
+    fireEvent.click(getByTestId('clearIndicator'));
+    act(() => updateSelection('Blue'));
+    act(() => updateSelection(null));
+    expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+  });
+});
+
+it('retains Select clear intent when the controlled value is recreated and relabeled', () => {
+  let updateSelection;
+  const initialItem = { value: 'red', label: 'Red' };
+  function Consumer() {
+    const [selectedItem, setSelectedItem] = React.useState(initialItem);
+
+    updateSelection = setSelectedItem;
+
+    return (
+      <Select
+        labelText="Color"
+        items={selectedItem ? [selectedItem] : [initialItem]}
+        selectedItem={selectedItem}
+        isClearable
+      />
+    );
+  }
+  const { getByTestId, getByText, queryByText } = render(<Consumer />);
+
+  fireEvent.click(getByTestId('clearIndicator'));
+  act(() => updateSelection({ value: 'red', label: 'Crimson' }));
+  expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+  act(() => updateSelection(null));
+  expect(getByText('Color has been cleared')).toBeInTheDocument();
+});
+
+it('discards Select clear intent after another keyboard interaction', () => {
+  let acceptClear;
+  function Consumer() {
+    const [selectedItem, setSelectedItem] = React.useState('Red');
+
+    acceptClear = () => setSelectedItem(null);
+
+    return (
+      <Select
+        labelText="Color"
+        items={['Red', 'Blue']}
+        selectedItem={selectedItem}
+        isClearable
+      />
+    );
+  }
+  const { getByTestId, getByRole, queryByText } = render(<Consumer />);
+
+  fireEvent.click(getByTestId('clearIndicator'));
+  fireEvent.keyDown(getByRole('combobox'), { key: 'ArrowDown' });
+  act(() => acceptClear());
+  expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+});
+
+it('announces Select delayed native clearing that overrides a matching default', () => {
+  let acceptClear;
+  function Consumer() {
+    const [selectedItem, setSelectedItem] = React.useState('Red');
+
+    return (
+      <Select
+        labelText="Color"
+        items={['Red', 'Blue']}
+        selectedItem={selectedItem}
+        defaultSelectedItem="Red"
+        isClearable
+        downshift={{
+          select: {
+            stateReducer: (_state, action) =>
+              action.type === DownshiftSelectStateChangeTypes.FunctionReset
+                ? { ...action.changes, selectedItem: null, inputValue: '' }
+                : action.changes,
+            onSelectedItemChange: changes => {
+              acceptClear = () => setSelectedItem(changes.selectedItem);
+            },
+          },
+        }}
+      />
+    );
+  }
+  const { getByTestId, getByText, queryByText } = render(<Consumer />);
+
+  fireEvent.click(getByTestId('clearIndicator'));
+  expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+  act(() => acceptClear());
+  expect(getByText('Color has been cleared')).toBeInTheDocument();
 });

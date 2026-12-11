@@ -9,6 +9,7 @@ import { Language } from 'prism-react-renderer';
 import { LiveError, LiveProvider, LivePreview } from 'react-live';
 import * as MAGMA from 'react-magma-dom';
 import * as ICONS from 'react-magma-icons';
+import { v4 as uuidv4 } from 'uuid';
 
 import { CodeBlockContext } from './context';
 
@@ -59,6 +60,7 @@ export const Preview = ({ ...props }: PreviewProps) => {
         code={preview.code}
         scope={{
           es,
+          uuidv4,
           zhCN,
           ...MAGMA,
           ...ICONS,
