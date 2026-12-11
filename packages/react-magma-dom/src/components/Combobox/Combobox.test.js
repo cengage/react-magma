@@ -718,6 +718,32 @@ describe('Combobox', () => {
     });
   });
 
+  it('should block option changes when disabled while open', async () => {
+    const onSelectedItemChange = jest.fn();
+    const props = { labelText, items, onSelectedItemChange };
+    const { getByLabelText, getByText, rerender } = render(
+      <Combobox {...props} />
+    );
+
+    const renderedCombobox = getByLabelText(labelText, { selector: 'input' });
+
+    await userEvent.click(renderedCombobox);
+
+    expect(getByText(items[1])).toBeInTheDocument();
+
+    rerender(<Combobox {...props} disabled />);
+
+    await userEvent.click(getByText(items[1]));
+
+    expect(onSelectedItemChange).not.toHaveBeenCalled();
+
+    rerender(<Combobox {...props} />);
+
+    await userEvent.click(getByText(items[1]));
+
+    expect(onSelectedItemChange).toHaveBeenCalledTimes(1);
+  });
+
   it('should allow a selection to be cleared', async () => {
     const { getByLabelText } = render(
       <Combobox
