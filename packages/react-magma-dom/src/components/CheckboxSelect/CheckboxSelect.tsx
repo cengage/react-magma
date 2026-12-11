@@ -501,7 +501,9 @@ export function CheckboxSelect<T extends SelectOptions>(
   );
   const isDeferred =
     selectionBehavior === CheckboxSelectSelectionBehavior.deferred;
-  const menuSelectedItems = isDeferred ? draftSelectedItems : selectedItems;
+  const menuSelectedItems = isDeferred
+    ? includeRequiredItems(draftSelectedItems)
+    : selectedItems;
 
   const committedSelectedValues = React.useMemo(
     () => new Set(selectedItems.map(itemToValue)),
@@ -541,7 +543,7 @@ export function CheckboxSelect<T extends SelectOptions>(
     menuSelectedValues.has(itemToValue(item))
   );
   const hasPendingChanges =
-    selectedItems.length !== draftSelectedItems.length ||
+    selectedItems.length !== menuSelectedItems.length ||
     selectedItems.some(item => !menuSelectedValues.has(itemToValue(item)));
   const optionCount = filteredItems.length + (hasSelectAll ? 1 : 0);
   const groupedFilteredItems = filteredItems.reduce<
