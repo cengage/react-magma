@@ -574,7 +574,9 @@ export function Example() {
 - `Home` and `End` move focus to the first or last enabled option in a
   non-filterable Checkbox Select.
 - `Escape` closes the menu without clearing selections.
-- `Tab` closes the menu and continues to the next focusable element.
+- `Tab` moves focus to the next focusable element. When the menu contains
+  Cancel and Apply buttons, focus moves through those controls first.
+  The menu closes when focus leaves the component.
 
 In a filterable Checkbox Select, text entry narrows the visible options. Home and
 End retain their normal text-editing behavior.
