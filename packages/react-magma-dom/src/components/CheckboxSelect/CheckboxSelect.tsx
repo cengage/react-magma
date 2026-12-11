@@ -1266,7 +1266,10 @@ export function CheckboxSelect<T extends SelectOptions>(
                 if (!disabled && event.target !== filterInputRef.current) {
                   event.preventDefault();
                   filterInputRef.current?.focus();
-                  openMenu();
+
+                  if (!isOpen) {
+                    openMenu();
+                  }
                 }
               }}
             >
