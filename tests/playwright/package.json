@@ -2,10 +2,16 @@
   "name": "playwright",
   "version": "1.0.0",
   "description": "Playwright tests for React Magma",
-  "scripts": {},
+  "scripts": {
+    "compiler-checks": "tsc --noEmit --project tsconfig.json",
+    "lint": "eslint fixtures.ts playwright.config.ts",
+    "lint:check": "eslint fixtures.ts playwright.config.ts --max-warnings=0"
+  },
   "keywords": [],
   "license": "ISC",
   "devDependencies": {
-    "@playwright/test": "^1.64.1"
+    "@axe-core/watcher": "4.7.1",
+    "@playwright/test": "^1.64.1",
+    "typescript": "5.8.3"
   }
 }

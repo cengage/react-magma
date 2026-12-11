@@ -1,4 +1,6 @@
-import { expect, Locator, test } from '@playwright/test';
+import { Locator } from '@playwright/test';
+
+import { expect, test } from '../../../fixtures';
 
 async function expectRowsToTouch(tree: Locator) {
   await expect
