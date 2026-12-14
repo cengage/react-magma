@@ -385,7 +385,7 @@ describe('CheckboxSelect', () => {
     ).toHaveAccessibleDescription('1 selected');
   });
 
-  it('restores the first enabled option when filtered selections are cleared', async () => {
+  it('preserves the filter and highlighted option when selections are cleared', async () => {
     const schoolItems = [
       { label: 'Lincoln Middle School', required: true, value: 'lincoln' },
       { label: 'District Online Academy', required: true, value: 'district' },
@@ -395,6 +395,7 @@ describe('CheckboxSelect', () => {
     ];
     const { getByRole } = render(
       <CheckboxSelect
+        hasSelectAll
         isFilterable
         isItemRequired={item => item.required}
         items={schoolItems}
@@ -403,25 +404,23 @@ describe('CheckboxSelect', () => {
     );
     const input = getByRole('combobox', { name: 'Schools' });
 
+    await userEvent.click(input);
+    await userEvent.click(getByRole('option', { name: 'Select all options' }));
     await userEvent.type(input, 'Washington');
     const washingtonOption = getByRole('option', {
       name: 'Washington STEM Academy',
     });
-    await userEvent.click(washingtonOption);
+
+    expect(washingtonOption).toHaveAttribute('aria-selected', 'true');
+
     await userEvent.click(
       getByRole('button', { name: /Clear all selections/ })
     );
 
-    const jeffersonOption = getByRole('option', {
-      name: 'Jefferson High School',
-    });
-
-    expect(input).toHaveValue('');
-    expect(input).toHaveAttribute('aria-activedescendant', jeffersonOption.id);
+    expect(input).toHaveValue('Washington');
+    expect(input).toHaveAttribute('aria-activedescendant', washingtonOption.id);
     expect(washingtonOption).toHaveAttribute('aria-selected', 'false');
-    expect(
-      getByRole('option', { name: 'Lincoln Middle School' })
-    ).toHaveAttribute('aria-selected', 'true');
+    expect(input).toHaveAccessibleDescription('2 selected');
   });
 
   it('preserves required items when Select all is deselected', async () => {

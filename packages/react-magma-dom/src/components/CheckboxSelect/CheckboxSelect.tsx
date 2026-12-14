@@ -740,8 +740,6 @@ export function CheckboxSelect<T extends SelectOptions>(
       requiredSelections,
       getAllDeselectedAnnouncement(requiredSelections.length)
     );
-    setFilterValue('');
-    setHighlightedIndex(findFirstEnabledOptionIndex(items));
 
     requestAnimationFrame(() => {
       rootRef.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
