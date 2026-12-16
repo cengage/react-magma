@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   addDays,
@@ -78,6 +78,168 @@ describe('Date Picker', () => {
 
   afterEach(() => {
     requestAnimationFrameSpy.mockRestore();
+  });
+
+  describe('disabled calendar', () => {
+    beforeEach(() => {
+      // Preserve the browser's asynchronous focus timing for these interactions.
+      requestAnimationFrameSpy.mockRestore();
+    });
+
+    it.each([false, true])(
+      'should close without changing the date and stay closed after enabling (isDateFieldInput: %s)',
+      async isDateFieldInput => {
+        const onChange = jest.fn();
+        const onDateChange = jest.fn();
+        const props = {
+          defaultDate: new Date(2026, 10, 12),
+          isDateFieldInput,
+          labelText,
+          onChange,
+          onDateChange,
+        };
+        const { getByLabelText, getByRole, queryByRole, rerender } = render(
+          <DatePicker {...props} />
+        );
+
+        onChange.mockClear();
+        onDateChange.mockClear();
+        await userEvent.click(getByLabelText('Toggle Calendar Widget'));
+        expect(getByRole('dialog')).toBeVisible();
+        expect(
+          getByRole('button', { name: 'Monday, November 16th 2026' })
+        ).toBeVisible();
+
+        rerender(<DatePicker {...props} disabled />);
+
+        expect(queryByRole('dialog')).not.toBeInTheDocument();
+        expect(getByLabelText('Toggle Calendar Widget')).toBeDisabled();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(onDateChange).not.toHaveBeenCalled();
+
+        rerender(<DatePicker {...props} />);
+
+        expect(queryByRole('dialog')).not.toBeInTheDocument();
+        await userEvent.click(getByLabelText('Toggle Calendar Widget'));
+        expect(
+          getByRole('button', {
+            name: 'Thursday, November 12th 2026 (Selected)',
+          })
+        ).toBeVisible();
+        await userEvent.click(
+          getByRole('button', { name: 'Monday, November 16th 2026' })
+        );
+
+        expect(onChange).toHaveBeenCalled();
+        expect(onDateChange).toHaveBeenCalledWith(
+          new Date(2026, 10, 16),
+          expect.anything()
+        );
+      }
+    );
+
+    it.each(['{Enter}', ' '])(
+      'should not select a focused day with %s after disabling',
+      async key => {
+        const onChange = jest.fn();
+        const props = {
+          defaultDate: new Date(2026, 10, 12),
+          labelText,
+          onChange,
+        };
+        const { getByLabelText, getByRole, rerender } = render(
+          <DatePicker {...props} />
+        );
+
+        await userEvent.click(getByLabelText('Toggle Calendar Widget'));
+        act(() => {
+          getByRole('button', { name: 'Monday, November 16th 2026' }).focus();
+        });
+        rerender(<DatePicker {...props} disabled />);
+        await userEvent.keyboard(key);
+
+        expect(onChange).not.toHaveBeenCalled();
+        expect(getByLabelText(labelText)).toHaveValue('11/12/2026');
+      }
+    );
+
+    it.each([false, true])(
+      'should respect disabled changes when opening through apiRef (initially disabled: %s)',
+      async initiallyDisabled => {
+        const apiRef = React.createRef();
+        const props = {
+          apiRef,
+          defaultDate: new Date(2026, 10, 12),
+          labelText,
+        };
+        const { queryByRole, rerender } = render(
+          <DatePicker {...props} disabled={initiallyDisabled} />
+        );
+
+        rerender(<DatePicker {...props} disabled />);
+        act(() => {
+          apiRef.current.openDatePickerManually();
+        });
+        expect(queryByRole('dialog')).not.toBeInTheDocument();
+
+        rerender(<DatePicker {...props} />);
+        expect(queryByRole('dialog')).not.toBeInTheDocument();
+        act(() => {
+          apiRef.current.openDatePickerManually();
+        });
+        expect(queryByRole('dialog')).toBeVisible();
+      }
+    );
+
+    it('should still allow a parent to enable and open the calendar in a layout effect', () => {
+      function Example({ disabled }) {
+        const apiRef = React.useRef();
+
+        React.useLayoutEffect(() => {
+          if (!disabled) {
+            apiRef.current.openDatePickerManually();
+          }
+        }, [disabled]);
+
+        return (
+          <DatePicker
+            apiRef={apiRef}
+            disabled={disabled}
+            labelText={labelText}
+          />
+        );
+      }
+
+      const { getByRole, rerender } = render(<Example disabled />);
+
+      rerender(<Example disabled={false} />);
+
+      expect(getByRole('dialog')).toBeVisible();
+    });
+
+    it('should still accept controlled value updates while disabled', () => {
+      const onChange = jest.fn();
+      const { getByLabelText, rerender } = render(
+        <DatePicker
+          disabled
+          labelText={labelText}
+          value={new Date(2026, 10, 12)}
+          onChange={onChange}
+        />
+      );
+
+      rerender(
+        <DatePicker
+          disabled
+          labelText={labelText}
+          value={new Date(2026, 10, 16)}
+          onChange={onChange}
+        />
+      );
+
+      expect(getByLabelText(labelText)).toHaveValue('11/16/2026');
+      expect(onChange).not.toHaveBeenCalled();
+    });
   });
 
   it('should use the updated regular calendar container colors', () => {
