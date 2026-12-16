@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.0.3-next.6
+
+### Patch Changes
+
+- 958be26: docs(agents): clarify contributor workflows, focused validation and supported release tracks
+
 ## 7.0.3-next.5
 
 ### Patch Changes
