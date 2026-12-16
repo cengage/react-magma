@@ -1,4 +1,6 @@
-import { expect, FrameLocator, Locator, test } from '@playwright/test';
+import { FrameLocator, Locator } from '@playwright/test';
+
+import { expect, test } from '../../../fixtures';
 
 test.describe('Alert', () => {
   let storyBookIframe: FrameLocator;
