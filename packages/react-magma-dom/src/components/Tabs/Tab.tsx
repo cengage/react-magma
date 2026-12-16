@@ -16,10 +16,20 @@ import { resolveProps, useForkedRef } from '../../utils';
 export interface TabProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /**
+   * Icon to display when the tab is active. If omitted, the default icon is
+   * displayed in both active and inactive states.
+   */
+  activeIcon?: React.ReactElement<any> | React.ReactElement<any>[];
+  /**
    * Icon to display within the component
    */
   icon?: React.ReactElement<any> | React.ReactElement<any>[];
   isInverse?: boolean;
+  /**
+   * Additional text displayed below the primary label when secondary labels
+   * are enabled on the parent Tabs component.
+   */
+  secondaryLabel?: React.ReactNode;
   /**
    * If true, the tab will have no styles and will render the children directly.
    * @internal
@@ -44,34 +54,8 @@ function getTabMaxWidth(isFullWidth?: boolean) {
   return isFullWidth ? '100%' : 'none';
 }
 
-function getTabHeight(props: {
-  hasStackedIcon?: boolean;
-  orientation: TabsOrientation;
-}) {
-  return props.hasStackedIcon || props.orientation === TabsOrientation.vertical
-    ? 'auto'
-    : '40px';
-}
-
-function getTabPadding(props: {
-  hasStackedIcon?: boolean;
-  orientation: TabsOrientation;
-  theme: ThemeInterface;
-}) {
-  const horizontalPadding =
-    props.orientation === TabsOrientation.vertical
-      ? props.theme.spaceScale.spacing05
-      : props.theme.spaceScale.spacing03;
-
-  if (props.hasStackedIcon) {
-    return `${props.theme.spaceScale.spacing04} ${horizontalPadding}`;
-  }
-
-  if (props.orientation === TabsOrientation.vertical) {
-    return `${props.theme.spaceScale.spacing03} ${horizontalPadding}`;
-  }
-
-  return `0 ${horizontalPadding}`;
+function getTabPadding(props: { theme: ThemeInterface }) {
+  return `${props.theme.spaceScale.spacing04} ${props.theme.spaceScale.spacing05}`;
 }
 
 export const StyledTabsChild = styled('li', {
@@ -138,6 +122,12 @@ export const StyledTabsChild = styled('li', {
       ${!props.disabled &&
       !props.isActive &&
       css`
+        &:hover {
+          background-color: ${props.isInverse
+            ? props.theme.colors.neutral900
+            : props.theme.colors.neutral150};
+        }
+
         &:hover:after {
           opacity: 1;
           ${props.orientation === 'vertical'
@@ -191,8 +181,36 @@ function buildTabStylesColor(props) {
   return props.theme.colors.neutral700;
 }
 
+function getTabAlignItems(props) {
+  if (props.hasStackedIcon) {
+    return 'center';
+  }
+
+  if (props.hasInlineIcon) {
+    return 'flex-start';
+  }
+
+  return props.orientation === TabsOrientation.vertical
+    ? 'center'
+    : 'flex-start';
+}
+
+function getTabJustifyContent(props) {
+  if (props.hasStackedIcon) {
+    return 'center';
+  }
+
+  return props.hasInlineIcon && props.iconPosition === TabsIconPosition.right
+    ? 'space-between'
+    : 'flex-start';
+}
+
+function getTabGap(props) {
+  return props.hasStackedIcon ? props.theme.spaceScale.spacing02 : '0';
+}
+
 export const TabStyles = props => css`
-  align-items: center;
+  align-items: ${getTabAlignItems(props)};
   background: transparent;
   border: 0;
   box-sizing: border-box;
@@ -202,31 +220,27 @@ export const TabStyles = props => css`
   flex-direction: ${getFlexDirection(props.iconPosition)};
   flex-grow: 0;
   flex-shrink: ${props.isFullWidth ? '1' : '0'};
+  gap: ${getTabGap(props)};
   font-weight: ${props.isActive ? (props.isInverse ? 600 : 700) : 400};
   font-size: ${props.theme.typeScale.size02.fontSize};
   font-family: ${props.theme.bodyFont};
   letter-spacing: ${props.theme.typeScale.size02.letterSpacing};
   line-height: ${props.theme.typeScale.size02.lineHeight};
-  height: ${getTabHeight(props)};
-  justify-content: ${props.iconPosition === 'left' ? 'flex-start' : 'center'};
+  height: auto;
+  justify-content: ${getTabJustifyContent(props)};
   min-height: ${props.orientation === TabsOrientation.vertical
     ? '40px'
     : 'auto'};
   padding: ${getTabPadding(props)};
   position: relative;
   pointer-events: ${props.disabled ? 'none' : ''};
-  text-align: center;
+  text-align: ${props.hasStackedIcon ? 'center' : 'left'};
   text-decoration: none;
   text-transform: ${props.textTransform};
   width: ${props.isFullWidth ? '100%' : 'auto'};
 
   ${props.orientation === 'vertical' &&
   css`
-    align-items: ${props.hasInlineIcon ? 'flex-start' : 'center'};
-    justify-content: ${props.iconPosition === 'left'
-      ? 'flex-start'
-      : 'flex-end'};
-    text-align: left;
     width: 100%;
   `}
 
@@ -289,15 +303,15 @@ function getIconMargin(props) {
 
   switch (props.iconPosition) {
     case TabsIconPosition.left:
-      return `0 ${props.theme.spaceScale.spacing03} 0 0`;
+      return `0 ${props.theme.spaceScale.spacing04} 0 0`;
     case TabsIconPosition.right:
-      return `0 0 0 ${props.theme.spaceScale.spacing03}`;
+      return `0 0 0 ${props.theme.spaceScale.spacing04}`;
     case TabsIconPosition.top:
-      return `0 0 ${props.theme.spaceScale.spacing02}`;
+      return `0`;
     case TabsIconPosition.bottom:
-      return `${props.theme.spaceScale.spacing02} 0 0`;
+      return `0`;
     default:
-      return `0 0 ${props.theme.spaceScale.spacing02}`;
+      return `0`;
   }
 }
 
@@ -315,12 +329,44 @@ export const StyledIcon = styled.span<{
   }
 `;
 
+const StyledLabelContainer = styled.span`
+  display: flex;
+  flex-direction: column;
+`;
+
+const StyledSecondaryLabel = styled.span<{
+  isActive?: boolean;
+  isInverse?: boolean;
+  theme: ThemeInterface;
+}>`
+  color: ${props =>
+    props.isActive
+      ? props.isInverse
+        ? props.theme.colors.neutral500
+        : props.theme.colors.neutral800
+      : 'inherit'};
+  display: block;
+  font-size: ${props => props.theme.typeScale.size01.fontSize};
+  font-weight: 400;
+  letter-spacing: ${props => props.theme.typeScale.size01.letterSpacing};
+  line-height: ${props => props.theme.typeScale.size01.lineHeight};
+`;
+
 export const Tab = React.forwardRef<HTMLButtonElement, TabProps>(
   (props, forwardedRef) => {
     const contextProps = React.useContext(TabsContext);
     const resolvedProps = resolveProps(contextProps, props);
-    const { children, icon, disabled, testId, unstyled, ...rest } =
-      resolvedProps;
+    const {
+      activeIcon,
+      children,
+      icon,
+      disabled,
+      hasSecondaryLabel,
+      secondaryLabel,
+      testId,
+      unstyled,
+      ...rest
+    } = resolvedProps;
     const { activeTabIndex, instanceId } =
       React.useContext(TabsContainerContext);
     const { buttonRefArray, registerTabButton } = React.useContext(TabsContext);
@@ -361,6 +407,7 @@ export const Tab = React.forwardRef<HTMLButtonElement, TabProps>(
 
     const theme = React.useContext(ThemeContext);
     const isIconOnly = !children;
+    const displayedIcon = isActive && activeIcon ? activeIcon : icon;
 
     let tabIconPosition = iconPosition;
 
@@ -372,11 +419,11 @@ export const Tab = React.forwardRef<HTMLButtonElement, TabProps>(
     }
 
     const hasStackedIcon =
-      Boolean(icon) &&
+      Boolean(displayedIcon) &&
       (tabIconPosition === TabsIconPosition.top ||
         tabIconPosition === TabsIconPosition.bottom);
     const hasInlineIcon =
-      Boolean(icon) &&
+      Boolean(displayedIcon) &&
       (tabIconPosition === TabsIconPosition.left ||
         tabIconPosition === TabsIconPosition.right);
 
@@ -461,16 +508,29 @@ export const Tab = React.forwardRef<HTMLButtonElement, TabProps>(
           theme={theme}
           textTransform={textTransform}
         >
-          {icon && (
+          {displayedIcon && (
             <StyledIcon
               theme={theme}
               iconPosition={tabIconPosition}
               isIconOnly={isIconOnly}
             >
-              {icon}
+              {displayedIcon}
             </StyledIcon>
           )}
-          {children}
+          {hasSecondaryLabel ? (
+            <StyledLabelContainer>
+              <span>{children}</span>
+              <StyledSecondaryLabel
+                isActive={isActive}
+                isInverse={isInverse}
+                theme={theme}
+              >
+                {secondaryLabel}
+              </StyledSecondaryLabel>
+            </StyledLabelContainer>
+          ) : (
+            children
+          )}
         </StyledTab>
       </StyledTabsChild>
     );

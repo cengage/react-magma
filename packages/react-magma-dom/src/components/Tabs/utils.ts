@@ -8,6 +8,23 @@ import {
   getNormalizedScrollLeft,
 } from '../../utils';
 
+export function tabsFitFullWidth(
+  availableWidth: number,
+  tabWidths: number[],
+  gap: number
+) {
+  if (!tabWidths.length) {
+    return true;
+  }
+
+  const widestTab = Math.max(...tabWidths);
+  const requiredWidth =
+    widestTab * tabWidths.length + gap * (tabWidths.length - 1);
+
+  // Allow for a one-pixel browser rounding difference at the breakpoint.
+  return requiredWidth <= availableWidth + 1;
+}
+
 export function useTabsMeta(theme, orientation, backgroundColor, isInverse) {
   const isRtl = theme.direction === 'rtl';
   const vertical = orientation === TabsOrientation.vertical;
@@ -55,7 +72,11 @@ export function useTabsMeta(theme, orientation, backgroundColor, isInverse) {
     moveTabsScroll(tabsWrapperRef.current[clientSize] - approxTabSize);
   }
 
-  function updateScrollButtonState() {
+  const updateScrollButtonState = React.useCallback(() => {
+    if (!tabsWrapperRef.current) {
+      return;
+    }
+
     const { scrollTop, scrollHeight, clientHeight, scrollWidth, clientWidth } =
       tabsWrapperRef.current;
     let showStartScroll;
@@ -85,7 +106,7 @@ export function useTabsMeta(theme, orientation, backgroundColor, isInverse) {
     ) {
       setDisplayScroll({ start: showStartScroll, end: showEndScroll });
     }
-  }
+  }, [displayScroll.end, displayScroll.start, theme.direction, vertical]);
 
   React.useEffect(() => {
     const handleResize = debounce(updateScrollButtonState, 100);
@@ -95,6 +116,28 @@ export function useTabsMeta(theme, orientation, backgroundColor, isInverse) {
     return () => {
       handleResize.clear();
       window.removeEventListener('resize', handleResize);
+    };
+  }, [updateScrollButtonState]);
+
+  React.useEffect(() => {
+    const tabsWrapper = tabsWrapperRef.current;
+    const ResizeObserverConstructor = (window as any).ResizeObserver;
+
+    if (!tabsWrapper || !ResizeObserverConstructor) {
+      return;
+    }
+
+    let animationFrame: number;
+    const resizeObserver = new ResizeObserverConstructor(() => {
+      window.cancelAnimationFrame(animationFrame);
+      animationFrame = window.requestAnimationFrame(updateScrollButtonState);
+    });
+
+    resizeObserver.observe(tabsWrapper);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      resizeObserver.disconnect();
     };
   }, [updateScrollButtonState]);
 
@@ -113,7 +156,13 @@ export function useTabsMeta(theme, orientation, backgroundColor, isInverse) {
 
   return [
     { vertical, background, displayScroll, scrollStart },
-    { handleStartScrollClick, handleEndScrollClick, handleTabsScroll, scroll },
+    {
+      handleStartScrollClick,
+      handleEndScrollClick,
+      handleTabsScroll,
+      scroll,
+      updateScrollButtonState,
+    },
     { prevButtonRef, nextButtonRef, tabsWrapperRef },
   ];
 }
