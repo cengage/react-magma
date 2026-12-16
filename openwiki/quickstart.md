@@ -2,7 +2,7 @@
 
 React Magma is Cengage's accessible, themeable React component library. This monorepo contains the core component library, two satellite packages, the public documentation site, and the tooling that keeps them all consistent.
 
-If you're new here, read this page first, then follow the links into the section that matches what you're changing.
+If you're contributing to React Magma itself, read this page first, then follow only the links matching your task. Repository development rules live in `AGENTS.md`; the separately generated `react-magma-dom/ai/` guide is for applications using the installed library.
 
 ## What this repository is
 
@@ -23,7 +23,8 @@ If you're new here, read this page first, then follow the links into the section
 | `scripts/plopfile.ts`, `plop-templates/` | Component scaffolding generator (`npm run plop`). | [Contributing & Tooling](workflows/contributing-and-tooling.md) |
 | `.storybook/` | Storybook config covering dom + charts + dropzone stories. | [Testing](workflows/testing.md), [Contributing & Tooling](workflows/contributing-and-tooling.md) |
 | `.github/workflows/` | CI: PR preview (test/build/Playwright/Chromatic/Netlify), publish, docs deploy, Snyk. | [Contributing & Tooling](workflows/contributing-and-tooling.md#ci-workflows) |
-| `examples/token-demo` | Standalone consumer demo app. | — |
+| `react-magma-icons` | Separate icon package/repository; not a workspace here. | [Icons repository](https://github.com/cengage/react-magma-icons) |
+| `packages/react-magma-dom/ai-src/` | Sources for the generated, version-matched consumer AI guide. | [Agent task guide](workflows/agent-tasks.md#keep-consumer-and-contributor-guidance-separate) |
 | `AGENTS.md` (root) | Authoritative, terse coding-agent guide: conventions, commands, PR/commit rules, definition of done. | Read alongside this wiki — see below. |
 | `CONTRIBUTING.md` | Human-oriented contribution philosophy (review rigor, a11y priority, theme rules). | Referenced throughout this wiki. |
 
@@ -34,16 +35,18 @@ The root [`AGENTS.md`](../AGENTS.md) is a dense reference for coding conventions
 ## Getting started locally
 
 ```sh
-npm ci                  # install (postinstall runs npm run build:lite)
+npm ci --legacy-peer-deps # install, matching CI (postinstall builds packages)
 npm run storybook       # component playground at http://localhost:6006
 npm run docs            # docs site at http://localhost:8000 (Gatsby)
-npm test                # jest across all packages (pretest runs compiler-checks)
+npm test                # pretest generates/checks AI + compiler checks, then Jest
 npm run build           # compiler-checks + lint, then build all packages
 ```
 
 Node `>=22.14.0` / npm `>=11.11.0` (pinned in `.nvmrc`). Full command list: [`AGENTS.md`](../AGENTS.md) and root [`package.json`](../package.json) scripts.
 
 ## Where to start for common changes
+
+For task routes, exact-path tests and integration rebuild order, use the [agent task guide](workflows/agent-tasks.md). The links below provide architecture context when needed.
 
 - **Fix or extend a component's behavior/props/a11y** → [Component Library Architecture](architecture/component-library.md), then [Testing](workflows/testing.md) for what to run.
 - **Add a brand-new component** → `npm run plop`, then [Contributing & Tooling](workflows/contributing-and-tooling.md#scaffolding-new-components).
@@ -56,8 +59,8 @@ Node `>=22.14.0` / npm `>=11.11.0` (pinned in `.nvmrc`). Full command list: [`AG
 
 - **Do not hard-code colors or use the default `magma` object as a styling source for new component styling** — read from `ThemeContext` so consumer-provided custom themes work. Existing code has a few `magma` imports for type/key defaults and fallbacks; follow the surrounding pattern. See [Component Library Architecture](architecture/component-library.md#theme-system).
 - **User-facing strings must come from `I18nContext`**, not literals — see [i18n](architecture/component-library.md#i18n-system).
-- **A changeset file is required for any user-facing package change** — `.changeset/<name>.md`, written by hand (see [Contributing & Tooling](workflows/contributing-and-tooling.md#changesets-and-release-flow)).
-- **PRs target `dev`, not `main`.** Older maintained tracks use their own `*/dev` branch (`v6/*` active; `v5/*` and `v4/*` maintenance-only).
+- **A changeset file is required for every change, including docs, CI, dependencies and workflows** — `.changeset/<name>.md`, written by hand (see [Contributing & Tooling](workflows/contributing-and-tooling.md#changesets-and-release-flow)).
+- **Start on `dev` (v7), then adapt for `v6/dev`.** These are the supported integration branches; v4 and v5 are unsupported and receive no backports. Stable branches are release targets, not ordinary PR targets.
 
 ## Section index
 

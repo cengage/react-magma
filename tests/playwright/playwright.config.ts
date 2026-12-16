@@ -5,8 +5,11 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: 'html',
+  workers: process.env.CI || process.env.AXE_WATCHER === 'true' ? 1 : undefined,
+  reporter:
+    process.env.AXE_WATCHER === 'true'
+      ? [['html', { outputFolder: 'axe-report', open: 'never' }]]
+      : 'html',
   timeout: 60000,
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
@@ -23,7 +26,9 @@ export default defineConfig({
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
     },
-  ],
+  ].filter(
+    project => process.env.AXE_WATCHER !== 'true' || project.name === 'chromium'
+  ),
 
   webServer: [
     {

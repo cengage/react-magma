@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.1.1-next.5
+
+### Patch Changes
+
+- 67452b2: fix(DatePicker): close the calendar when disabled and preserve the selected date
+
 ## 7.1.1-next.4
 
 ### Patch Changes

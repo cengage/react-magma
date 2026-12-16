@@ -12,7 +12,7 @@ A **Gatsby 5 + MDX** static site that is the canonical reference for every compo
   - `api-intro/`, `design-intro/` — section landing/overview pages.
   - `data-visualization/*.mdx` — docs for the `@react-magma/charts` package; the current pages are `introduction.mdx`, `chart-types.mdx`, and `chart-demos.mdx`.
   - Root-level pages: `index.js` (homepage), `404.js`, `contribution-guidelines.mdx`, `select-migration.mdx`, `theme-settings.mdx`.
-  - `src/components/`, `src/utils/` — shared layout/nav/code-renderer components for the site itself (e.g. `ScopeableLayout`, referenced from every API page per `README.md`).
+  - `src/components/`, `src/utils/` — shared layout/nav/code-renderer components. `Layout` supplies `PageContent` through the MDX provider; API pages use `<PageContent componentName="button" type="api">`.
 - Depends on `@react-magma/charts` and `@react-magma/dropzone` directly so it can demo those packages too; uses `prism-react-renderer` for code blocks and `downshift`/`@data-driven-forms/react-form-renderer` for interactive demo widgets.
 
 ### Creating or updating a component doc page
@@ -28,7 +28,7 @@ props:
 ---
 ```
 
-...then import `ScopeableLayout` from `../../components/layout` and any `react-magma-dom` components needed for live examples. Keep wording/structure consistent with existing pages (`CONTRIBUTING.md`).
+...then wrap page content in `<PageContent componentName="component_name" type="api">...</PageContent>` and import the components needed for live examples. Follow the current page/template for its `componentName` and prop-table wiring; `PageContent` is supplied by the MDX provider, so no `ScopeableLayout` import is needed. Keep wording/structure consistent with existing pages (`CONTRIBUTING.md`).
 
 **Run locally**: `npm run docs` (alias for `lerna run --scope react-magma-docs develop`) serves at `http://localhost:8000`. Note it does not hot-reload CodeSandbox embeds.
 

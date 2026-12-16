@@ -42,6 +42,24 @@ jobs:
       - name: Run Playwright tests
         run: npm run playwright:test
         timeout-minutes: 60
+      - name: Run axe Watcher
+        if: >-
+          contains(fromJSON('["dev","main","v6/dev","v6/main"]'), github.base_ref) &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]'
+        run: npm run playwright:axe
+        timeout-minutes: 20
+        env:
+          AXE_WATCHER_API_KEY: ${{ secrets.AXE_WATCHER_API_KEY }}
+          AXE_WATCHER_PROJECT_ID: ${{ vars.AXE_WATCHER_PROJECT_ID }}
+          AXE_WATCHER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      - name: Upload axe Watcher test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axe-watcher-playwright-report
+          path: tests/playwright/axe-report/
+          if-no-files-found: ignore
       - name: Build Docs
         run: npm run build:docs
       - name: Build Storybook

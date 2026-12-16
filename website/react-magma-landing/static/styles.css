@@ -351,6 +351,24 @@ header h1 {
   margin-left: 8px;
 }
 
+.agent-rules {
+  border-bottom: 1px solid #d4d4d4;
+  border-top: 1px solid #d4d4d4;
+  margin: 40px auto;
+  max-width: 760px;
+  padding: 18px 0;
+  text-align: center;
+}
+
+.agent-rules h3 {
+  color: #0b1f3a;
+}
+
+.agent-rules a {
+  color: #3942b0;
+  font-weight: 600;
+}
+
 @media (max-width: 600px) {
   .boxes {
     flex-direction: column;
