@@ -9,9 +9,9 @@ Accessible React component library. This guide is generated for react-magma-dom 
 
 ## How to use this guide
 
-1. Find the matching non-deprecated component in the Catalog before creating UI. Use it whenever its API supports the requested behavior.
-2. Read the installed declarations and JSDoc: required/optional props, defaults, accepted values and enums. Inspect implementation when unclear; never guess or force unsupported props with casts or `any`.
-3. Before layout or styling work, read [styling-guide.md](styling-guide.md). Read [setup-guide.md](setup-guide.md) for app setup and theme APIs.
+1. Open a known component card directly, or use the [component index](index.md) and categories to discover components. Use a matching non-deprecated component whenever its API supports the requested behavior.
+2. Use a selected component's card for its public import, choice rule and example where provided. Read its linked installed declarations and JSDoc for props, types, accepted values, enums, deprecation guidance and documented defaults. Defaults are not always documented there. If API or behavior remains unclear after checking declarations, inspect the installed implementation. Never guess or force unsupported props with casts or `any`.
+3. Read [styling-guide.md](styling-guide.md) before choosing custom layout, spacing, typography, colors or theme styles. Read [setup-guide.md](setup-guide.md) when configuring providers, theming, i18n or other package-level APIs.
 4. Preserve requested behavior; do not invent required fields, validation or defaults.
 5. Review your diff against the rules below, then run the project's configured type-check. A bundler build may not check TypeScript; report when no type-check is available.
 
@@ -32,15 +32,16 @@ Accessible React component library. This guide is generated for react-magma-dom 
 - Accessibility is built in: form fields take `labelText`, icon-only buttons require `aria-label`, `Heading` takes a semantic `level`.
 - `Hyperlink` takes `to`, not `href`.
 - When an icon is needed, look for it in `react-magma-icons` first and verify its exported name and props in the installed package. Import from `react-magma-icons`; don't draw a replacement or use another icon library unless the project specifically requires it.
-- Charts and file upload ship as separate packages, listed under Add-on packages with their package name. If the package is not installed, propose installing it and ask first. Read its declarations under `node_modules/<package>/dist`. Charts also need `import '@react-magma/charts/dist/charts.css'` once.
 
 Theme, i18n, and other package-level APIs: [setup-guide.md](setup-guide.md).
 
-## Catalog
+## Optional add-on packages
 
-Format: **Folder** — purpose (search words). Not for: need → better component. Also: related exports. Exports not listed are internal helpers.
+- **CarbonChart** (`@react-magma/charts`) — Accessible chart (`type`: bar, line, area, pie, donut, gauge, scatter…); `chartToolbar` adds table view, fullscreen and downloads (chart, graph, data visualization, bar chart, line chart, pie chart, dashboard). Also: CarbonChartType.
+- **ChartTable** (`@react-magma/charts`) — Parts for a custom chart toolbar and table view; prefer `CarbonChart` `chartToolbar` (chart toolbar, chart data table, fullscreen chart). Also: ChartDataTable, ChartFullscreenButton, ChartMoreOptionsButton, ChartTableButton, ChartTableModal, ChartToolbar.
+- **Dropzone** (`@react-magma/dropzone`) — Drag-and-drop file upload with previews, type/size/count limits and progress (file upload, drag and drop, dropzone, file input, attachment, uploader). Also: FileIcon.
 
-{{catalog}}
+These packages are installed and versioned separately. Check the installed package's public exports and declarations before using its API; if it is absent, propose installing a compatible version and ask first. This `react-magma-dom` index does not describe add-on APIs. Do not assume a separate charts CSS import: check the installed package's published files.
 
 ### Public hooks
 
