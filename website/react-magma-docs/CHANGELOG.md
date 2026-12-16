@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.0.3-next.7
+
+### Patch Changes
+
+- 51f4199: ci(Playwright): add axe Watcher Storybook scans using the configured API key secret
+
 ## 7.0.3-next.6
 
 ### Patch Changes
