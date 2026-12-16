@@ -23,3 +23,7 @@ The react-magma team welcomes your suggestions and contributions. This project w
 ## Communication
 Communicate often. Make sure you are giving progress updates for any PR. With more communication we can catch things earlier and help you develop using the conventions and practices that we have built in. This will also ensure a much faster PR approval if we are on the same page the whole time.
 
+## AI component discovery metadata
+
+For a `react-magma-dom` component, update its semantic description in `packages/react-magma-dom/ai-src/contracts/<Component>.md`. Keep its purpose, search terms, alternatives, examples, and `Order` there. If adding a category, register its name in `packages/react-magma-dom/scripts/loadAiContracts.js`. Public exports and declaration links come from TypeScript and the source layout; the package version comes from `package.json`. Technical API details stay in the published `.d.ts` files and JSDoc; do not copy prop lists into contracts. Run `npm run generate-ai --workspace=react-magma-dom` and `npm run check-ai --workspace=react-magma-dom`, then inspect the generated `packages/react-magma-dom/ai/` files. Charts and dropzone are separate packages and are not part of this DOM index.
+
