@@ -76,7 +76,7 @@ Source: `src/inverse/index.ts`.
 
 ## Build process
 
-- `npm run build` in the package runs `tsdx build`, then a `postbuild` step (`npm run generate-properties`) runs `scripts/generateJSON.mjs` to emit `dist/properties.json` — TypeDoc-derived component prop metadata consumed by the docs site to auto-render prop tables (see [Documentation Site](documentation-site.md)).
+- `npm run build` in the package runs `tsdx build`, then `postbuild` runs `generate-properties` and `generate-ai`. `scripts/generateJSON.mjs` emits `dist/properties.json` — TypeDoc-derived component prop metadata consumed by the docs site (see [Documentation Site](documentation-site.md)); `scripts/generate-skill.js` builds the consumer AI guide from `ai-src/` and public exports.
 - `scripts/copy-changelog.js`, `scripts/getAlias.js`, `scripts/getVersion.js` are small release/tooling helpers.
 - Package dependencies of note: `@emotion/react`/`styled` (styling), `@floating-ui/react[-dom]` (positioning for popovers/tooltips/dropdowns), `@tanstack/react-virtual` (virtualization, e.g. large tables/comboboxes), `date-fns` (date handling), `downshift` (combobox/select primitives), `framer-motion` (animation), `polished`, `uuid`.
 
