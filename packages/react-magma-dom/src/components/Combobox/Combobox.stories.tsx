@@ -3,6 +3,8 @@ import React from 'react';
 import { Meta } from '@storybook/react-webpack5';
 import { action } from 'storybook/actions';
 
+import { I18nContext } from '../../i18n';
+import { defaultI18n } from '../../i18n/default';
 import { Button, ButtonType } from '../Button';
 import { Card } from '../Card';
 import { CardBody } from '../Card/CardBody';
@@ -12,7 +14,12 @@ import { LabelPosition } from '../Label';
 import { SelectOptions } from '../Select';
 import { Spacer } from '../Spacer';
 
-import { Combobox, ComboboxProps, MultiComboboxProps } from '.';
+import {
+  Combobox,
+  ComboboxFilterMode,
+  ComboboxProps,
+  MultiComboboxProps,
+} from '.';
 
 export default {
   title: 'Combobox',
@@ -1301,18 +1308,25 @@ export const ControlledSelectedItem = {
       { label: 'Blue', value: 'blue' },
       { label: 'Green', value: 'green' },
     ];
-    const [selectedItem, setSelectedItem] = React.useState<
-      { label: string; value: string } | undefined
-    >(undefined);
+    const [selectedItem, setSelectedItem] = React.useState<{
+      label: string;
+      value: string;
+    } | null>(items[0]);
 
     return (
-      <Combobox
-        id="controlledSelectedItemId"
-        labelText="Controlled selectedItem"
-        items={items}
-        selectedItem={selectedItem}
-        onSelectedItemChange={changes => setSelectedItem(changes.selectedItem)}
-      />
+      <>
+        <Combobox
+          id="controlledSelectedItemId"
+          labelText="Controlled selectedItem"
+          items={items}
+          selectedItem={selectedItem}
+          onSelectionChange={setSelectedItem}
+        />
+        <p>Selected value: {selectedItem?.value ?? 'none'}</p>
+        <Button type={ButtonType.button} onClick={() => setSelectedItem(null)}>
+          Clear selection
+        </Button>
+      </>
     );
   },
 };
@@ -1413,4 +1427,186 @@ export const MultiDuplicateLabels = {
     labelText: 'Multi with duplicate labels',
     isClearable: true,
   },
+};
+
+export const InitialHighlightedItem = {
+  args: {
+    labelText: 'Long list',
+    items: Array.from({ length: 30 }, (_, index) => `Item ${index}`),
+    initialHighlightedIndex: 20,
+    itemListMaxHeight: 120,
+    disableCreateItem: true,
+  },
+};
+
+/** Consumer fixture for incremental adoption of native Downshift contracts. */
+export const NativeApi = {
+  render: () => {
+    const [single, setSingle] = React.useState<string | null>(null);
+    const [multiple, setMultiple] = React.useState<string[]>([]);
+    const [legacyCalls, setLegacyCalls] = React.useState(0);
+
+    return (
+      <>
+        <Combobox
+          labelText="Native single color"
+          defaultItems={['Red', 'Green', 'Blue']}
+          onSelectedItemChange={() => setLegacyCalls(count => count + 1)}
+          downshift={{
+            combobox: {
+              onSelectedItemChange: changes => setSingle(changes.selectedItem),
+              getA11yStatusMessage: () => '',
+            },
+          }}
+        />
+        <output data-testid="native-single-selection">
+          {single ?? 'None'}
+        </output>
+        <output data-testid="native-legacy-calls">{legacyCalls}</output>
+        <Combobox
+          isMulti
+          labelText="Native multiple colors"
+          defaultItems={['Red', 'Green', 'Blue']}
+          downshift={{
+            combobox: { getA11yStatusMessage: () => '' },
+            multipleSelection: {
+              onSelectedItemsChange: changes =>
+                setMultiple(changes.selectedItems),
+              getA11yStatusMessage: state =>
+                `Native chips: ${state.selectedItems.join(', ') || 'None'}`,
+            },
+          }}
+        />
+        <output data-testid="native-multiple-selection">
+          {multiple.join(', ') || 'None'}
+        </output>
+      </>
+    );
+  },
+};
+
+export const CreateWithoutSelecting = {
+  render: (props: ComboboxProps<string>) => {
+    const [items, setItems] = React.useState(['Red']);
+    const [selected, setSelected] = React.useState<string | null>('Red');
+
+    return (
+      <>
+        <Combobox
+          {...props}
+          items={items}
+          initialSelectedItem="Red"
+          stateReducer={state => ({ selectedItem: state.selectedItem })}
+          onItemCreated={item => setItems(previous => [...previous, item])}
+          onSelectedItemChange={changes => setSelected(changes.selectedItem)}
+        />
+        <p>Available items: {items.join(', ')}</p>
+        <p>Selected item: {selected ?? 'None'}</p>
+      </>
+    );
+  },
+  args: {
+    labelText: 'Create a color while keeping Red selected',
+    disableCreateItem: false,
+  },
+};
+
+function FilteredDisabledOptionsExample(
+  props: ComboboxProps<SelectOptions> | MultiComboboxProps<SelectOptions>
+) {
+  const [items, setItems] = React.useState<SelectOptions[]>([
+    { label: 'Red', value: 'red', disabled: true },
+    { label: 'Green', value: 'green', disabled: true },
+    { label: 'Blue', value: 'blue' },
+  ]);
+
+  return (
+    <>
+      <p>
+        Red and Green are disabled. Paste Blue or create Amber, then press
+        Enter.
+      </p>
+      <Combobox
+        {...props}
+        items={items}
+        newItemTransform={item => ({ label: item.value, value: item.value })}
+        onItemCreated={item => setItems(previous => [...previous, item])}
+      />
+    </>
+  );
+}
+
+export const DisabledFirstFilteredOptions = {
+  render: FilteredDisabledOptionsExample,
+  args: {
+    labelText: 'Filter after disabled options',
+    disableCreateItem: false,
+    isMulti: false,
+  },
+};
+
+export const MultiDisabledFirstFilteredOptions = {
+  ...DisabledFirstFilteredOptions,
+  args: {
+    ...DisabledFirstFilteredOptions.args,
+    isMulti: true,
+  },
+};
+
+export const LocalizedFallbackMessages = {
+  render: args => (
+    <I18nContext.Provider
+      value={{
+        ...defaultI18n,
+        combobox: {
+          ...defaultI18n.combobox,
+          itemSelectedAnnounce: 'Custom choice: {selectedItem}',
+          noResultsAnnounce: 'Custom: no matches',
+          singleResultAnnounce: 'Custom: {resultCount} match',
+          multipleResultsAnnounce: 'Custom: {resultCount} matches',
+        },
+      }}
+    >
+      <Combobox {...args} />
+    </I18nContext.Provider>
+  ),
+  args: {
+    labelText: 'Localized fallback messages',
+    items: ['Red', 'Green', 'Blue'],
+    isClearable: true,
+    disableCreateItem: true,
+  },
+};
+
+function ExternalContainsFilterExample({ isMulti = false }) {
+  const [query, setQuery] = React.useState('');
+  const items = ['Red', 'Blue', 'Green'].filter(item =>
+    item.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <Combobox
+      isMulti={isMulti}
+      labelText="Externally filtered colors"
+      filterMode={ComboboxFilterMode.external}
+      items={items}
+      inputValue={query}
+      disableCreateItem
+      isClearable
+      downshift={{
+        combobox: {
+          onInputValueChange: changes => setQuery(changes.inputValue ?? ''),
+        },
+      }}
+    />
+  );
+}
+
+export const ExternalContainsFilter = {
+  render: ExternalContainsFilterExample,
+};
+
+export const MultiExternalContainsFilter = {
+  render: ExternalContainsFilterExample,
+  args: { isMulti: true },
 };

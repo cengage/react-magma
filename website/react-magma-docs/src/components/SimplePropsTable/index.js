@@ -17,7 +17,12 @@ import {
   TypographyVisualStyle,
 } from 'react-magma-dom';
 
-export const SimplePropsTable = ({ propertyValues }) => {
+export const SimplePropsTable = ({
+  propertyValues,
+  descriptionLabel = 'Description',
+  typeLabel = 'Type',
+  showDefault = true,
+}) => {
   const isInverse = useIsInverse();
 
   const StyledHr = styled.hr`
@@ -132,7 +137,7 @@ export const SimplePropsTable = ({ propertyValues }) => {
                         visualStyle={TypographyVisualStyle.bodySmall}
                         noMargins
                       >
-                        Description
+                        {descriptionLabel}
                       </StyledParagraphKey>
                     </StyledFlexLeft>
                     <StyledFlexRight
@@ -159,7 +164,7 @@ export const SimplePropsTable = ({ propertyValues }) => {
                     visualStyle={TypographyVisualStyle.bodySmall}
                     noMargins
                   >
-                    Type
+                    {typeLabel}
                   </StyledParagraphKey>
                 </StyledFlexLeft>
                 <StyledFlexRight
@@ -187,31 +192,35 @@ export const SimplePropsTable = ({ propertyValues }) => {
                       })}
                   </Paragraph>
                 </StyledFlexRight>
-                <StyledFlexLeft
-                  behavior={FlexBehavior.item}
-                  xs={3}
-                  direction={FlexDirection.column}
-                >
-                  <StyledParagraphKey
-                    visualStyle={TypographyVisualStyle.bodySmall}
-                    noMargins
-                  >
-                    Default
-                  </StyledParagraphKey>
-                </StyledFlexLeft>
-                <StyledFlexRight
-                  behavior={FlexBehavior.item}
-                  xs={12}
-                  md={9}
-                  direction={FlexDirection.column}
-                >
-                  <Paragraph
-                    visualStyle={TypographyVisualStyle.bodySmall}
-                    noMargins
-                  >
-                    {getPropDefaultValue(prop.defaultValue)}
-                  </Paragraph>
-                </StyledFlexRight>
+                {showDefault && (
+                  <>
+                    <StyledFlexLeft
+                      behavior={FlexBehavior.item}
+                      xs={3}
+                      direction={FlexDirection.column}
+                    >
+                      <StyledParagraphKey
+                        visualStyle={TypographyVisualStyle.bodySmall}
+                        noMargins
+                      >
+                        Default
+                      </StyledParagraphKey>
+                    </StyledFlexLeft>
+                    <StyledFlexRight
+                      behavior={FlexBehavior.item}
+                      xs={12}
+                      md={9}
+                      direction={FlexDirection.column}
+                    >
+                      <Paragraph
+                        visualStyle={TypographyVisualStyle.bodySmall}
+                        noMargins
+                      >
+                        {getPropDefaultValue(prop.defaultValue)}
+                      </Paragraph>
+                    </StyledFlexRight>
+                  </>
+                )}
               </Flex>
               <StyledHr />
             </div>

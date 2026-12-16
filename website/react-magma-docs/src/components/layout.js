@@ -25,6 +25,10 @@ import { NetlifyFooter } from './NetlifyFooter';
 import { SimplePropsTable } from './SimplePropsTable';
 
 const ContentArticle = styled.article`
+  & :not(pre) > code {
+    overflow-wrap: anywhere;
+  }
+
   @media (max-width: 1025px) {
     margin: 0 auto;
   }

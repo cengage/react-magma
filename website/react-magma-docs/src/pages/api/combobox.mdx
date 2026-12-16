@@ -165,6 +165,8 @@ The `onStateChange` function passes a `changes` object that includes properties 
 last state change. The `changes` object also includes a `type` property that describes the action taken
 to change the state. You can see the full list of the types in the [`stateChangeTypes`](/api/combobox/#state_change_types) section.
 
+Only changed fields are included in `changes`; retain the current controlled value when a field is omitted.
+
 ```tsx
 import React from 'react';
 
@@ -187,25 +189,27 @@ export function Example() {
         break;
       case ComboboxStateChangeTypes.InputKeyDownArrowDown:
         if (newChanges.isOpen) {
-          updateIsOpen(newChanges.isOpen);
+          updateIsOpen(newChanges.isOpen ?? isOpen);
         }
-        updateHighlightedIndex(newChanges.highlightedIndex);
+        updateHighlightedIndex(newChanges.highlightedIndex ?? highlightedIndex);
         break;
       case ComboboxStateChangeTypes.ItemMouseMove:
       case ComboboxStateChangeTypes.FunctionSetHighlightedIndex:
       case ComboboxStateChangeTypes.InputKeyDownArrowUp:
-        updateHighlightedIndex(newChanges.highlightedIndex);
+        updateHighlightedIndex(newChanges.highlightedIndex ?? highlightedIndex);
         break;
       case ComboboxStateChangeTypes.InputKeyDownEscape:
       case ComboboxStateChangeTypes.InputBlur:
         updateIsOpen(false);
-        updateHighlightedIndex(newChanges.highlightedIndex);
+        updateHighlightedIndex(newChanges.highlightedIndex ?? highlightedIndex);
         break;
       case ComboboxStateChangeTypes.ItemClick:
       case ComboboxStateChangeTypes.InputKeyDownEnter:
-        updateHighlightedIndex(newChanges.highlightedIndex);
-        updateIsOpen(newChanges.isOpen);
-        updateSelectedItem(newChanges.selectedItem);
+        updateHighlightedIndex(newChanges.highlightedIndex ?? highlightedIndex);
+        updateIsOpen(newChanges.isOpen ?? isOpen);
+        if (newChanges.selectedItem !== undefined) {
+          updateSelectedItem(newChanges.selectedItem);
+        }
         break;
       default:
         break;
@@ -298,6 +302,68 @@ export function Example() {
   );
 }
 ```
+
+## Custom filtering
+
+Automatic prefix filtering remains the default. When your application filters the
+results (for example, a contains search or an async service), set
+`filterMode={ComboboxFilterMode.external}`. Supply the filtered `items`, control
+`inputValue`, and update the query through the native input callback. Native
+callbacks still replace their legacy equivalents; keeping an old display-list
+setter beside a native input callback does not make that setter run.
+
+External results are not an exhaustive catalog: accepted selections remain valid
+when absent from the current result list. Magma still excludes selected items from
+multi options, skips disabled options, and provides the Create action unless
+`disableCreateItem` is set. If you allow creation with controlled `items`, update
+your catalog in `onItemCreated`. Changing `isTypeahead` alone does not transfer
+filter ownership.
+
+```tsx
+import React from 'react';
+
+import { Combobox, ComboboxFilterMode } from 'react-magma-dom';
+
+function FilteredColors({ isMulti }) {
+  const [query, setQuery] = React.useState('');
+  const items = ['Red', 'Blue', 'Green'].filter(item =>
+    item.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <Combobox
+      isMulti={isMulti}
+      labelText={
+        isMulti ? 'Contains search: multiple colors' : 'Contains search: color'
+      }
+      filterMode={ComboboxFilterMode.external}
+      items={items}
+      inputValue={query}
+      disableCreateItem
+      isClearable
+      downshift={{
+        combobox: {
+          onInputValueChange: changes => setQuery(changes.inputValue ?? ''),
+        },
+      }}
+    />
+  );
+}
+
+export function Example() {
+  return (
+    <>
+      <FilteredColors isMulti={false} />
+      <FilteredColors isMulti />
+    </>
+  );
+}
+```
+
+Type `l` in either input to get Blue. Leaving `filterMode` omitted (or using
+`ComboboxFilterMode.automatic`) retains normal prefix matching. Existing legacy
+`onInputValueChange(changes, setDisplayItems)` filtering continues to work without
+external mode; an unrelated native open observer can be migrated independently.
 
 ## Disabled
 
@@ -981,6 +1047,7 @@ import { Combobox } from 'react-magma-dom';
 
 export function Example() {
   const [selectedItem, updateSelectedItem] = React.useState('');
+  const [selectedItems, updateSelectedItems] = React.useState<string[]>([]);
 
   function onSelectedItemChange(changes) {
     updateSelectedItem(changes.selectedItem);
@@ -1009,8 +1076,10 @@ export function Example() {
         labelStyle={{ fontStyle: 'italic' }}
         labelText="Multi with custom styles"
         messageStyle={{ border: '1px solid blue' }}
-        selectedItem={selectedItem}
-        onSelectedItemChange={onSelectedItemChange}
+        selectedItems={selectedItems}
+        onSelectedItemsChange={changes =>
+          updateSelectedItems(changes.selectedItems)
+        }
       />
     </>
   );
@@ -1364,6 +1433,57 @@ Placeholders are specific keywords surrounded by curly braces.
 - `{selectedItem}` will be replaced by the current `itemToString` representation of the `selectedItem` of the `combobox`.
 - `{inputValue}` will be replaced by the current `inputValue` of the `combobox` input.
 
+The `combobox` group in the value passed to `I18nContext.Provider` supports these optional legacy fallback templates:
+
+<div data-reference-list="localization" style={{ overflowWrap: 'anywhere' }}>
+  <SimplePropsTable
+    descriptionLabel="Used for"
+    typeLabel="Placeholders"
+    showDefault={false}
+    propertyValues={{
+      itemSelectedAnnounce: {
+        description: <> Accepted selection </>,
+        type: {
+          name: (
+            <>
+              {' '}
+              <code>&#123;selectedItem&#125;</code>{' '}
+            </>
+          ),
+        },
+      },
+      noResultsAnnounce: {
+        description: <> An open list with no results </>,
+        type: { name: <> None </> },
+      },
+      singleResultAnnounce: {
+        description: <> A changed result count of one </>,
+        type: {
+          name: (
+            <>
+              {' '}
+              <code>&#123;resultCount&#125;</code>{' '}
+            </>
+          ),
+        },
+      },
+      multipleResultsAnnounce: {
+        description: <> A changed result count greater than one </>,
+        type: {
+          name: (
+            <>
+              {' '}
+              <code>&#123;resultCount&#125;</code>{' '}
+            </>
+          ),
+        },
+      },
+    }}
+  />
+</div>
+
+Omitted or `undefined` keys retain the existing English defaults independently, so older localization objects remain valid. An empty string silences that fallback. These templates do not replace a supplied a11y callback: legacy callbacks, migration aliases, and an explicitly configured native status callback keep their existing precedence, including callbacks returning an empty string. The existing publisher, timing, and selection-over-status priority are unchanged. Changing only the context does not announce again or restart a pending message; subsequent state changes use the updated templates.
+
 Full example of <Link to="/api/internationalization">internationalization override options</Link>
 
 ```tsx
@@ -1377,10 +1497,16 @@ export function Example() {
       value={{
         ...defaultI18n,
         combobox: {
+          ...defaultI18n.combobox,
+          itemSelectedAnnounce: 'Chosen: {selectedItem}',
+          noResultsAnnounce: 'No matches',
+          singleResultAnnounce: '{resultCount} matching option',
+          multipleResultsAnnounce: '{resultCount} matching options',
           clearIndicatorAriaLabel:
             'click to reset selection for {labelText}. {selectedItem} is currently selected',
           createLabel: 'Custom Create "{inputValue}"',
           multi: {
+            ...defaultI18n.combobox.multi,
             clearAnnounce:
               '{labelText} has been cleared. Items {selectedItems} were removed',
             removeItemAnnounce: '{selectedItem} was removed',
@@ -1425,14 +1551,10 @@ corresponds to a `stateChangeTypes` property. The list of all the possible types
 `multi-combobox` are listed below.
 
 <Alert variant="info" style={{ maxWidth: '100%', overflow: 'auto' }}>
-  In the development environment these types equate to strings
-  <br /> (eg:{' '}
-  <code className="inverse">ComboboxStateChangeTypes.InputKeyDownArrowDown = '__input_keydown_arrow_down__'</code>
-  ). However, in the production environment the types equate to numbers
-  <br />
-  (eg:{' '}
-  <code className="inverse">ComboboxStateChangeTypes.InputKeyDownArrowDown = 0</code>
-  ).
+  React Magma exposes stable string constants in both development and
+  production. Import the constants from <code className="inverse">react-magma-dom</code>
+  and compare callback types with them, for example:
+  <code className="inverse">changes.type === ComboboxStateChangeTypes.InputKeyDownArrowDown</code>.
 </Alert>
 
 ### Combobox
@@ -1548,5 +1670,358 @@ corresponds to a `stateChangeTypes` property. The list of all the possible types
 ## Combobox Props
 
 <ComboboxProps />
+
+### Controlled null selection
+
+Pass `selectedItem={null}` to clear a controlled string or object selection.
+Update the value with `onSelectionChange`; choosing another option works after clearing.
+
+```tsx
+import React from 'react';
+
+import { Combobox } from 'react-magma-dom';
+
+export function Example() {
+  const [selectedItem, setSelectedItem] = React.useState<string | null>(null);
+
+  return (
+    <>
+      <Combobox
+        labelText="Color"
+        items={['Red', 'Blue']}
+        selectedItem={selectedItem}
+        onSelectionChange={setSelectedItem}
+      />
+      <button onClick={() => setSelectedItem(null)}>Clear selection</button>
+    </>
+  );
+}
+```
+
+## Downshift 9 compatibility
+
+Combobox uses Downshift 9.5.0. Existing flat props and legacy event constants continue to work. To migrate one callback or reducer at a time, use `downshift.combobox`. Multi components additionally accept `downshift.multipleSelection` for chip state. These groups use the original v9 option names and upstream-derived types; no API-version switch is required.
+
+```tsx
+import React from 'react';
+
+import { Combobox } from 'react-magma-dom';
+
+export function Example() {
+  const [selectedItem, updateSelection] = React.useState<string | null>(null);
+  const [isOpen, setIsOpen] = React.useState(false);
+
+  function legacyOpenObserver(changes) {
+    setIsOpen(changes.isOpen);
+  }
+
+  return (
+    <>
+      <Combobox
+        labelText="Color"
+        items={['Red', 'Green', 'Blue']}
+        selectedItem={selectedItem}
+        onIsOpenChange={legacyOpenObserver}
+        downshift={{
+          combobox: {
+            onSelectedItemChange(changes) {
+              // selectedItem can be null. The old onIsOpenChange still works.
+              updateSelection(changes.selectedItem ?? null);
+            },
+          },
+        }}
+      />
+      <p>Menu: {isOpen ? 'open' : 'closed'}</p>
+      <p>Selected color: {selectedItem ?? 'None'}</p>
+    </>
+  );
+}
+```
+
+A defined native callback replaces only the corresponding consumer legacy callback for that hook. It does not disable Magma's internal selection, filtering, creation, or chip coordination. Native menu `onStateChange` does not replace the independent multiple-selection `onStateChange`. `undefined` falls back to the existing API; a callback returning `''` requests silence and does not trigger a legacy fallback.
+
+<div data-reference-list="migration" style={{ overflowWrap: 'anywhere' }}>
+  <SimplePropsTable
+    descriptionLabel="Migration detail"
+    typeLabel={
+      <span style={{ whiteSpace: 'nowrap' }}>Recommended v9 contract</span>
+    }
+    showDefault={false}
+    propertyValues={{
+      'Flat onSelectedItemChange, onIsOpenChange, onHighlightedIndexChange': {
+        description: (
+          <>
+            {' '}
+            Specific callbacks receive the upstream notification, including
+            nullable selection.{' '}
+          </>
+        ),
+        type: {
+          name: (
+            <>
+              {' '}
+              The same name in <code>downshift.combobox</code>{' '}
+            </>
+          ),
+        },
+      },
+      'Flat onStateChange': {
+        description: (
+          <>
+            {' '}
+            Receives <code>type</code> and changed fields, rather than a
+            reconstructed full state. In multi mode the flat callback belongs to{' '}
+            <code>multipleSelection</code>, so use that group for its
+            replacement.{' '}
+          </>
+        ),
+        type: {
+          name: (
+            <>
+              {' '}
+              <code>downshift.combobox.onStateChange</code>{' '}
+            </>
+          ),
+        },
+      },
+      'Flat stateReducer': {
+        description: (
+          <>
+            {' '}
+            Receives native state/action. In multi mode the flat reducer belongs
+            to <code>multipleSelection</code>.{' '}
+          </>
+        ),
+        type: {
+          name: (
+            <>
+              {' '}
+              <code>downshift.combobox.stateReducer</code>{' '}
+            </>
+          ),
+        },
+      },
+      'Flat multi onActiveIndexChange, onSelectedItemsChange': {
+        description: (
+          <> Receives the native multiple-selection payload and event type. </>
+        ),
+        type: {
+          name: (
+            <>
+              {' '}
+              Same name in <code>downshift.multipleSelection</code>{' '}
+            </>
+          ),
+        },
+      },
+      getA11yStatusMessage: {
+        description: (
+          <>
+            {' '}
+            Receives only hook state; derive result counts and previous state in
+            your code when needed.{' '}
+          </>
+        ),
+        type: {
+          name: (
+            <>
+              {' '}
+              <code>downshift.combobox.getA11yStatusMessage</code>{' '}
+            </>
+          ),
+        },
+      },
+      getA11ySelectionMessage: {
+        description: (
+          <>
+            {' '}
+            The specialized callback was removed upstream. Selection-specific
+            messages require detecting the selection change yourself. These are
+            alternatives, not two required props.{' '}
+          </>
+        ),
+        type: {
+          name: (
+            <>
+              {' '}
+              Native <code>getA11yStatusMessage</code>, or native{' '}
+              <code>onStateChange</code> plus your own live region{' '}
+            </>
+          ),
+        },
+      },
+      getA11yRemovalMessage: {
+        description: (
+          <>
+            {' '}
+            Compare previous/current selectedItems to identify a removed
+            item.{' '}
+          </>
+        ),
+        type: {
+          name: (
+            <>
+              {' '}
+              <code>downshift.multipleSelection.getA11yStatusMessage</code>, or
+              multiple-selection <code>onStateChange</code> plus your own live
+              region{' '}
+            </>
+          ),
+        },
+      },
+      'state.keySoFar in Select': {
+        description: <> Only the legacy Select state retains keySoFar. </>,
+        type: {
+          name: (
+            <>
+              {' '}
+              <code>state.inputValue</code>{' '}
+            </>
+          ),
+        },
+      },
+      circularNavigation: {
+        description: (
+          <>
+            {' '}
+            Downshift v9 has no replacement boolean. The existing Magma
+            prop/default behavior remains supported.{' '}
+          </>
+        ),
+        type: {
+          name: (
+            <>
+              {' '}
+              The relevant native <code>stateReducer</code> for custom
+              navigation{' '}
+            </>
+          ),
+        },
+      },
+      'Migration aliases onSelectionChange, onSelectionStateChange, selectionStateReducer, a11yStatusMessage, multipleA11yStatusMessage':
+        {
+          description: (
+            <>
+              {' '}
+              Aliases remain compatible but are not the native v9 API. Native
+              callbacks take priority for the same concern.{' '}
+            </>
+          ),
+          type: {
+            name: (
+              <> Corresponding native callbacks/reducer/status generator </>
+            ),
+          },
+        },
+    }}
+  />
+</div>
+
+Keep shared options such as `items`, selected state, open state, ids, `itemToKey`, `isItemDisabled`, and `scrollIntoView` at the existing component level. They do not need to move or become deprecated merely because they existed before v9. A multi component uses `selectedItems` for chips and the menu hook's transient selection internally. Controlled state remains controlled until the parent updates it; the native callbacks do not introduce an optimistic copy.
+
+The groups accept `stateReducer`, the relevant change callbacks, `getA11yStatusMessage`, and `environment`; the menu group also accepts `itemToString` (and Combobox accepts `onInputValueChange`). They deliberately exclude duplicate `items`, ids, and controlled/default/initial state. A native `itemToString` accepts `Item | null` and is used for both the displayed labels and the hook. The existing flat stringifier remains supported. A native environment includes `Node`; all groups must share the same document, Node constructor, and listener implementations. Reuse one environment object across menu/chip groups; conflicting resources are rejected.
+
+Native reducers run after the agreed Magma behavior produces its proposed changes. Their `action.changes` contains that proposal; they retain native partial-result semantics: `return {}` keeps the previous state, `return state` keeps it, `return action.changes` accepts the proposal, and a partial result updates only those previous-state fields. The adapter does not reapply the proposal afterward. The legacy reducer keeps its existing semantics. Migration aliases that merged results into the proposal are therefore not interchangeable with the native reducer.
+
+Use `DownshiftSelectStateChangeTypes`, `DownshiftComboboxStateChangeTypes`, and `DownshiftMultipleSelectionStateChangeTypes` from `react-magma-dom` for native event comparisons. They reference the installed hook's actual constants, including production values; do not compare native events with hard-coded strings or legacy constants. Existing `SelectStateChangeTypes`, `ComboboxStateChangeTypes`, `MultipleSelectionStateChangeTypes`, and `modernType` retain their compatibility behavior.
+
+```tsx
+import React from 'react';
+
+import { Combobox } from 'react-magma-dom';
+
+export function Example() {
+  const [selectedColors, setSelectedColors] = React.useState<string[]>([]);
+  const [isOpen, setIsOpen] = React.useState(false);
+
+  function observeMenu(changes) {
+    setIsOpen(changes.isOpen);
+  }
+
+  return (
+    <>
+      <Combobox
+        isMulti
+        labelText="Colors"
+        items={['Red', 'Green', 'Blue']}
+        selectedItems={selectedColors}
+        downshift={{
+          combobox: { onIsOpenChange: observeMenu },
+          multipleSelection: {
+            onSelectedItemsChange: changes =>
+              setSelectedColors(changes.selectedItems ?? []),
+            stateReducer: (_state, action) => action.changes,
+          },
+        }}
+      />
+      <p>Menu: {isOpen ? 'open' : 'closed'}</p>
+      <p>Selected colors: {selectedColors.join(', ') || 'None'}</p>
+    </>
+  );
+}
+```
+
+An explicitly supplied native status callback owns that hook's announcements and replaces its fallback. Multi components provide Magma's localized removal text to Downshift 9's publisher by default. Messages describe accepted changes to `selectedItems`, including keyboard and controlled-prop removals; a rejected controlled update produces no removal message. Removing several items names all removed items. This also works without `isClearable`. `downshift.multipleSelection.getA11yStatusMessage` replaces this formatter; return `''` to silence it. The deprecated `getA11yRemovalMessage` remains accepted for source compatibility but is intentionally not invoked, matching Magma's pre-migration suppression of this callback.
+
+Single components use Downshift's publisher for an explicitly supplied native status callback. Multi components use it for chip messages when no native menu status callback is supplied. Legacy menu status and selection messages retain Magma's compatibility live region. Changing or removing a callback does not cancel a message already queued upstream. When a multi component supplies a native menu status callback, Magma coordinates its text with the effective multiple-selection formatter in one local live region with a 200 ms debounce: Downshift's shared timer would otherwise let silent menu cleanup cancel the chip message. The latest meaningful message wins; an empty message cancels pending text from its own hook, without discarding the other hook's pending text. A later silent batch clears published text, and published text also clears after 500 ms. Callbacks still receive their original v9 states. Changing the document, removing the native menu callback, or unmounting cancels the local queue and removes its region. Exact screen-reader speech depends on the browser and screen reader and should be verified manually; DOM accessibility checks alone do not establish the spoken output.
+
+Single-component clear announcements describe an accepted clear. If a reducer vetoes clearing or controlled selection remains unchanged, no successful-clear message is published. Multi removal messages use stable option identity, so changing a standard option's label while retaining its value does not announce a removal.
+
+Replaced legacy forms are deprecated with their specific migration target; unchanged props remain current. Existing exported legacy types remain available for annotated consumers. Native option-container types are exported as `SelectDownshiftOptions`, `MultiSelectDownshiftOptions`, `ComboboxDownshiftOptions`, and `MultiComboboxDownshiftOptions`; callbacks are contextually inferred from v9. Legacy removal will require a separate major release; no removal date is set.
+
+When adopting the native combobox group, selecting a Create option by mouse or Enter resolves it through `newItemTransform` before dispatching the real v9 selection action. Native selection callbacks, status callbacks, and reducer selection state receive your actual `Item | null`, not Magma's private Create placeholder. Creation dispatches real v9 function actions for menu/highlight cleanup and selection; multi-selection may then clear its transient selection/input. These transitions use their actual exported action types; compare their exported constants rather than assuming a synthetic Create action or an ItemClick notification. `newItemTransform` and `onItemCreated` run once per activation, not on each typed character. Existing legacy-only creation remains supported. The native reducer’s `props.items` contains data items only. The appended Create action has its own visible menu index, so bounds-check `highlightedIndex` before using it to retrieve a data item. Arrow navigation skips disabled data items when reaching Create, and paging retains Downshift’s wrapping behavior.
+
+The old Magma `onInputValueChange(changes, updateInputItems)` can replace default filtering and keeps that behavior. The native `downshift.combobox.onInputValueChange(changes)` is an observer without the setter: Magma continues its default filtering/create handling. If both are passed, the native observer path wins and the old custom filtering callback is not invoked. Move any custom filtering to your controlled items/input strategy when adopting this callback. `onInputChange`, `onItemCreated`, and the other Magma-specific events remain independent.
+
+Default filtering highlights the first enabled result after the filtered list updates. This includes replacing the entire query or pasting text when earlier options were disabled, and applies to both single and multi Combobox. An enabled Create action remains keyboard-accessible. Enter keeps its existing form-submit behavior when no option is active. Explicit native reducer/controlled highlight decisions and legacy custom-filter ownership remain in control.
+
+Opening an empty Combobox by clicking the input does not automatically highlight an option, matching the previous version. Opening with ArrowDown highlights the first enabled option; ArrowUp highlights the last enabled option, skipping disabled items at the list edges. Existing selection, explicit no-highlight defaults, and native reducer/controlled highlight decisions retain control. Enter selects an active option; without one, the form may submit.
+
+### Rejecting a selection while allowing queries
+
+A legacy controlled owner that keeps its accepted `selectedItem` after a click or
+Enter request also keeps that item's displayed label. The selection callback still
+receives the proposed item; typing a query remains independent. Explicit
+`inputValue` and consumer reducers keep authority over text. Native selection,
+input and generic state observers retain their native input contract, while an
+unrelated native open or highlight observer can coexist with legacy ownership.
+
+Typing a query does not commit a selection. The legacy `stateReducer` adapter restores the accepted item's label when a click or Enter proposes a different item, the reducer retains the previous `selectedItem`, and it leaves the proposed input text unchanged. Explicitly customized text remains under the reducer's control. The same rule applies when Escape proposes clearing the selection but the legacy reducer retains it: the input restores the retained item's label. Without a veto, Escape keeps its existing clearing behavior.
+
+Creation and selection are independent. In a single Combobox with a legacy `stateReducer`, activating Create by click or Enter creates the actual item through `newItemTransform` before proposing its selection to the reducer. If the reducer keeps the previous selection, the created item remains available and the input returns to the previous item's label, unless the reducer explicitly supplies different text. A partial legacy return such as `state => ({ selectedItem: state.selectedItem })` is supported. Legacy reducers receive the resolved item with the originating click/Enter type and option index, so action-specific selection vetoes keep working. Native reducers continue to receive the actual Downshift function-selection action. The Create label is not the selected value. With controlled `items`, update your list in `onItemCreated` to retain the item. With `defaultItems`, Magma retains it internally. Each activation transforms and creates at most once.
+
+Set `disableCreateItem` to remove the Create action and prevent creation; typing an unmatched query and pressing Enter does not create an item. Selecting existing items continues to work. Native reducers keep control of both selection and input text as described below.
+
+Native reducers retain Downshift's partial-result semantics and final control over both fields. Reject a commit by returning both the accepted item and its label; allow input-only changes while the user types:
+
+```tsx
+import React from 'react';
+
+import { Combobox } from 'react-magma-dom';
+
+export function Example() {
+  return (
+    <Combobox
+      labelText="Colors"
+      items={['Red', 'Green']}
+      initialSelectedItem="Red"
+      downshift={{
+        combobox: {
+          stateReducer: (state, action) =>
+            action.changes.selectedItem !== state.selectedItem
+              ? {
+                  ...action.changes,
+                  selectedItem: state.selectedItem,
+                  inputValue: state.selectedItem ?? '',
+                }
+              : action.changes,
+        },
+      }}
+    />
+  );
+}
+```
+
+For object items, format the accepted item using your `itemToString`. A parent controlling `selectedItem` and `inputValue` must keep those props consistent too. This rule does not force the query to match the selection on each keystroke.
 
 </PageContent>

@@ -1,21 +1,36 @@
 import * as React from 'react';
 
 import { autoUpdate } from '@floating-ui/react-dom';
-import { useMultipleSelection, useSelect } from 'downshift';
+import type {
+  UseSelectState,
+  UseSelectStateChange,
+  UseSelectStateChangeOptions,
+} from 'downshift';
 import { CloseOutlinedIcon } from 'react-magma-icons';
 
-import { ClearAnnouncer } from './ClearAnnouncer';
 import { defaultComponents } from './components';
 import { ItemListAnnouncer } from './ItemListAnnouncer';
 import { ItemsList } from './ItemsList';
 import { SelectContainer } from './SelectContainer';
 import { SelectTriggerButton } from './SelectTriggerButton';
 import { IconWrapper, SelectedItemButton, SelectText } from './shared';
-import { findItemIndex, getSelectedItemIndexes, isItemDisabled } from './utils';
+import {
+  findItemIndex,
+  getItemKey,
+  getSelectedItemIndexes,
+  isItemDisabled,
+} from './utils';
 import { useMagmaFloating } from '../../hooks/useMagmaFloating';
 import { I18nContext } from '../../i18n';
 import { ThemeContext } from '../../theme/ThemeContext';
 import { useForkedRef } from '../../utils';
+import {
+  useMultipleSelection,
+  useSelect,
+  DownshiftSelectStateChangeTypes,
+} from '../../utils/downshift';
+import { useMultiStatusMessages } from '../../utils/downshift/useMultiStatusMessages';
+import { useRemovalStatusMessage } from '../../utils/downshift/useRemovalStatusMessage';
 import { ButtonSize, ButtonVariant } from '../Button';
 
 import { instanceOfDefaultItemObject, MultiSelectProps } from '.';
@@ -56,58 +71,93 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
 
   const theme = React.useContext(ThemeContext);
   const i18n = React.useContext(I18nContext);
-  const [clearAnnouncement, setClearAnnouncement] = React.useState('');
   const [isItemFocused, setItemFocus] = React.useState(false);
-  const clearAnnouncementTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
-
-  // Cleanup timeout on unmount
-  React.useEffect(() => {
-    return () => {
-      if (clearAnnouncementTimeoutRef.current) {
-        clearTimeout(clearAnnouncementTimeoutRef.current);
-      }
-    };
-  }, []);
 
   function checkSelectedItemValidity(itemToCheck: T) {
-    const itemIndex = findItemIndex(items, itemToCheck, itemToString);
+    const itemIndex = findItemIndex(
+      items,
+      itemToCheck,
+      itemToString,
+      undefined,
+      props.itemToKey
+    );
 
     // Only reject items not in the list; disabled items may be preselected values
     return itemIndex !== -1;
   }
 
-  function getFilteredItemIndex(item: T, filteredItems: T[]) {
-    const index = findItemIndex(filteredItems, item, itemToString);
+  function itemDisabled(item: T, index?: number) {
+    if (item == null) {
+      return false;
+    }
 
-    if (isItemDisabled(filteredItems[index])) {
+    return props.isItemDisabled
+      ? props.isItemDisabled(
+          item,
+          index ??
+            findItemIndex(
+              filteredItems,
+              item,
+              itemToString,
+              undefined,
+              props.itemToKey
+            )
+        )
+      : isItemDisabled(item);
+  }
+
+  function getFilteredItemIndex(item: T, filteredItems: T[]) {
+    const index = findItemIndex(
+      filteredItems,
+      item,
+      itemToString,
+      undefined,
+      props.itemToKey
+    );
+
+    if (itemDisabled(filteredItems[index], index)) {
       return -1;
     }
 
     return index;
   }
 
-  function handleOnIsOpenChange(changes) {
-    const { isOpen: changedIsOpen, selectedItem: changedSelectedItem } =
-      changes;
+  const removalStatus = useRemovalStatusMessage(
+    (
+      props.selectedItems ??
+      props.initialSelectedItems ??
+      props.defaultSelectedItems ??
+      []
+    ).filter(checkSelectedItemValidity),
+    itemToString,
+    labelText,
+    i18n.select.multi ?? {},
+    props.itemToKey
+  );
+  let statusOwner = 'magma';
 
-    if (changedIsOpen && changedSelectedItem) {
-      if (isItemDisabled(changedSelectedItem)) {
-        setHighlightedIndex(-1);
-      } else {
-        setHighlightedIndex(
-          findItemIndex(items, changedSelectedItem, itemToString)
-        );
-      }
-    } else {
-      const index = filteredItems.findIndex(item => !isItemDisabled(item));
-
-      setHighlightedIndex(index);
-    }
-
-    onIsOpenChange &&
-      typeof onIsOpenChange === 'function' &&
-      onIsOpenChange(changes);
+  if (props.multipleA11yStatusMessage) {
+    statusOwner = 'legacy-status';
   }
+  if (props.downshift?.multipleSelection?.getA11yStatusMessage) {
+    statusOwner = 'native';
+  }
+  const { menuStatus, multipleStatus } = useMultiStatusMessages<
+    UseSelectState<T>,
+    T
+  >(
+    props.downshift?.select?.getA11yStatusMessage,
+    state => {
+      const fallback = removalStatus(state);
+      const custom =
+        props.downshift?.multipleSelection?.getA11yStatusMessage ??
+        props.multipleA11yStatusMessage;
+
+      return custom ? custom(state) : fallback;
+    },
+    props.environment,
+    statusOwner
+  );
 
   const {
     getSelectedItemProps,
@@ -119,8 +169,10 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
     reset,
   } = useMultipleSelection<T>({
     ...props,
-    // Disable downshift's built-in a11y removal message to use custom clearAnnounce
-    getA11yRemovalMessage: () => '',
+    native: {
+      ...props.downshift?.multipleSelection,
+      getA11yStatusMessage: multipleStatus,
+    },
     ...(props.initialSelectedItems && {
       initialSelectedItems: props.initialSelectedItems.filter(
         checkSelectedItemValidity
@@ -140,7 +192,8 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
     const selectedIndexes = getSelectedItemIndexes(
       unfilteredItems,
       selectedItems,
-      itemToString
+      itemToString,
+      props.itemToKey
     );
 
     return unfilteredItems.filter(
@@ -155,18 +208,49 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
     ...selectProps
   } = props;
 
-  function stateReducer(state, actionAndChanges) {
-    const { type, changes } = actionAndChanges;
+  function stateReducer(
+    state: UseSelectState<T>,
+    actionAndChanges: UseSelectStateChangeOptions<T>
+  ) {
+    const { type } = actionAndChanges;
+    let { changes } = actionAndChanges;
+
+    if (!state.isOpen && changes.isOpen) {
+      changes = {
+        ...changes,
+        highlightedIndex: state.selectedItem
+          ? itemDisabled(state.selectedItem)
+            ? -1
+            : findItemIndex(
+                filteredItems,
+                state.selectedItem,
+                itemToString,
+                undefined,
+                props.itemToKey
+              )
+          : changes.highlightedIndex >= 0
+            ? changes.highlightedIndex
+            : filteredItems.findIndex(
+                (item, index) => !itemDisabled(item, index)
+              ),
+      };
+    }
 
     switch (type) {
-      case useSelect.stateChangeTypes.ToggleButtonKeyDownCharacter:
+      case DownshiftSelectStateChangeTypes.ToggleButtonBlur:
         return {
           ...changes,
           selectedItem: state.selectedItem,
         };
-      case useSelect.stateChangeTypes.ItemClick:
-      case useSelect.stateChangeTypes.MenuKeyDownEnter:
-        if (isItemDisabled(changes.selectedItem)) {
+      case DownshiftSelectStateChangeTypes.ToggleButtonKeyDownCharacter:
+        return {
+          ...changes,
+          selectedItem: state.selectedItem,
+          isOpen: state.isOpen,
+        };
+      case DownshiftSelectStateChangeTypes.ItemClick:
+      case DownshiftSelectStateChangeTypes.ToggleButtonKeyDownEnter:
+        if (itemDisabled(changes.selectedItem)) {
           return {
             ...changes,
             selectedItem: state.selectedItem,
@@ -193,21 +277,29 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
     highlightedIndex,
     getItemProps,
     selectItem,
-    openMenu,
-    setHighlightedIndex,
   } = useSelect({
     ...selectProps,
     items: filteredItems,
-    onSelectedItemChange: defaultOnSelectedItemChange,
-    stateReducer,
+    isItemDisabled: itemDisabled,
+    itemToKey: props.itemToKey || getItemKey,
+    navigationMode:
+      props.navigationMode ??
+      (props.circularNavigation === false ? 'bounded' : 'circular'),
+    onSelectedItemChange: undefined,
+    internalOnSelectedItemChange: defaultOnSelectedItemChange,
+    internalStateReducer: stateReducer,
+    native: props.downshift?.select && {
+      ...props.downshift.select,
+      getA11yStatusMessage: menuStatus,
+    },
     initialHighlightedIndex: initialIndex,
-    onIsOpenChange: handleOnIsOpenChange,
+    onIsOpenChange,
   });
 
-  function defaultOnSelectedItemChange(changes) {
+  function defaultOnSelectedItemChange(changes: UseSelectStateChange<T>) {
     const { selectedItem: newSelectedItem } = changes;
 
-    if (newSelectedItem) {
+    if (newSelectedItem !== null && newSelectedItem !== undefined) {
       addSelectedItem(newSelectedItem);
       selectItem(null);
     }
@@ -215,23 +307,6 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
 
   function handleRemoveSelectedItem(event: React.SyntheticEvent, selectedItem) {
     event.stopPropagation();
-
-    // Announce the removal of the specific item
-    const itemName = itemToString(selectedItem);
-    const removeMessage = i18n.select.multi?.removeItemAnnounce?.replace(
-      /\{selectedItem\}/g,
-      itemName
-    );
-
-    setClearAnnouncement(removeMessage || '');
-
-    // Clear the announcement after a delay
-    if (clearAnnouncementTimeoutRef.current) {
-      clearTimeout(clearAnnouncementTimeoutRef.current);
-    }
-    clearAnnouncementTimeoutRef.current = setTimeout(() => {
-      setClearAnnouncement('');
-    }, 1000);
 
     onRemoveSelectedItem && typeof onRemoveSelectedItem === 'function'
       ? onRemoveSelectedItem(selectedItem)
@@ -241,34 +316,36 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
   const toggleButtonRef = React.useRef<HTMLButtonElement>();
   const forkedtoggleButtonRef = useForkedRef(innerRef || null, toggleButtonRef);
 
+  const dropdownProps = getDropdownProps({
+    onBlur,
+    onKeyPress: (event: React.KeyboardEvent) => onKeyPress?.(event),
+    onKeyUp: (event: React.KeyboardEvent) => onKeyUp?.(event),
+    onFocus,
+    preventKeyAction: isOpen,
+    ...(forkedtoggleButtonRef && { ref: forkedtoggleButtonRef }),
+  });
+
   const toggleButtonProps = getToggleButtonProps({
-    ...getDropdownProps({
-      onBlur,
-      onKeyDown: event => {
-        if (
-          document.activeElement.tagName.toLowerCase() === 'button' &&
-          (event.key === 'Backspace' ||
-            event.key === 'Delete' ||
-            event.key === 'ArrowLeft')
-        ) {
-          event.nativeEvent.preventDownshiftDefault = true;
-        }
+    ...dropdownProps,
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (
+        (
+          props.environment?.document ?? event.currentTarget.ownerDocument
+        ).activeElement?.tagName.toLowerCase() === 'button' &&
+        (event.key === 'Backspace' ||
+          event.key === 'Delete' ||
+          event.key === 'ArrowLeft')
+      ) {
+        Object.assign(event.nativeEvent, { preventDownshiftDefault: true });
+      }
 
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          openMenu();
-        }
+      if (event.key === 'Escape' && isOpen) {
+        event.nativeEvent.stopImmediatePropagation();
+      }
 
-        onKeyDown && typeof onKeyDown === 'function' && onKeyDown?.(event);
-      },
-      onKeyPress: (event: any) => onKeyPress?.(event),
-      onKeyUp: (event: any) => onKeyUp?.(event),
-      onFocus,
-      preventKeyAction: isOpen,
-      ...(forkedtoggleButtonRef && { ref: forkedtoggleButtonRef }),
-    }),
-    // role="combobox" requires aria-controls pointing to the listbox
-    'aria-controls': getMenuProps().id,
+      onKeyDown?.(event);
+      dropdownProps.onKeyDown?.(event);
+    },
     // Label the combobox by its label only; the selected value is already exposed as the combobox value
     'aria-labelledby': getLabelProps().id,
     disabled: disabled,
@@ -278,7 +355,7 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
     ...customComponents,
   });
 
-  function itemsArrayToString(itemsArray: any[]) {
+  function itemsArrayToString(itemsArray: T[]) {
     const allItems = [];
 
     itemsArray.map(item => {
@@ -322,24 +399,6 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
     }
 
     reset();
-
-    const selectedItemsText = itemsArrayToString(selectedItems);
-    const clearMessage =
-      selectedItems.length > 1
-        ? i18n.select.multi?.clearAnnounce
-            ?.replace(/\{labelText\}/g, labelText)
-            ?.replace(/\{selectedItems\}/g, selectedItemsText)
-        : i18n.select.clearAnnounce?.replace(/\{labelText\}/g, labelText);
-
-    setClearAnnouncement(clearMessage || '');
-
-    // Clear the announcement after a delay to allow for re-announcements
-    if (clearAnnouncementTimeoutRef.current) {
-      clearTimeout(clearAnnouncementTimeoutRef.current);
-    }
-    clearAnnouncementTimeoutRef.current = setTimeout(() => {
-      setClearAnnouncement('');
-    }, 1000);
   }
 
   const { floatingStyles, refs, elements, update } = useMagmaFloating();
@@ -460,17 +519,19 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
           highlightedIndex={highlightedIndex}
           isOpen={isOpen}
           isInverse={isInverse}
+          isItemDisabled={itemDisabled}
           items={filteredItems}
           itemToString={itemToString}
+          itemToKey={props.itemToKey}
           maxHeight={itemListMaxHeight ?? theme.select.menu.maxHeight}
           menuStyle={menuStyle}
           setFloating={refs.setFloating}
-          setHighlightedIndex={setHighlightedIndex}
         />
       </SelectContainer>
 
-      <ItemListAnnouncer isOpen={isOpen} labelText={labelText} />
-      {isClearable && <ClearAnnouncer clearAnnouncement={clearAnnouncement} />}
+      {!props.downshift?.select?.getA11yStatusMessage && (
+        <ItemListAnnouncer isOpen={isOpen} labelText={labelText} />
+      )}
     </>
   );
 }

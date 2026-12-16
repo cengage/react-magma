@@ -1,9 +1,10 @@
 import React from 'react';
 
-import { render, act, waitFor } from '@testing-library/react';
+import { render, act, fireEvent, waitFor } from '@testing-library/react';
 import { transparentize } from 'polished';
 
 import { magma } from '../../theme/magma';
+import { DownshiftComboboxStateChangeTypes } from '../../utils/downshift';
 import { Modal } from '../Modal';
 
 import { Combobox } from '.';
@@ -1379,4 +1380,198 @@ describe('Combobox', () => {
       expect(getByText('Blue')).toHaveAttribute('aria-selected', 'true');
     });
   });
+});
+
+describe('Combobox accepted clear announcements', () => {
+  it.each(['native', 'legacy', 'controlled'])(
+    'does not announce a clear rejected by the %s owner',
+    async owner => {
+      const retainSelection = state => state;
+      const { getByTestId, getByRole, queryByText } = render(
+        <Combobox
+          labelText="Color"
+          items={['Red', 'Blue']}
+          initialSelectedItem="Red"
+          isClearable
+          {...(owner === 'native'
+            ? { downshift: { combobox: { stateReducer: retainSelection } } }
+            : owner === 'legacy'
+              ? { stateReducer: retainSelection }
+              : { selectedItem: 'Red', inputValue: 'Red' })}
+        />
+      );
+
+      await userEvent.click(getByTestId('clearIndicator'));
+      expect(getByRole('combobox')).toHaveValue('Red');
+      expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+    }
+  );
+
+  it.each(['native', 'legacy'])(
+    'announces an actual clear accepted by the %s reducer',
+    async owner => {
+      const acceptSelection = (_state, action) => action.changes;
+      const { getByTestId, getByRole, getByText } = render(
+        <Combobox
+          labelText="Color"
+          items={['Red', 'Blue']}
+          initialSelectedItem="Red"
+          isClearable
+          {...(owner === 'native'
+            ? { downshift: { combobox: { stateReducer: acceptSelection } } }
+            : { stateReducer: acceptSelection })}
+        />
+      );
+
+      await userEvent.click(getByTestId('clearIndicator'));
+      expect(getByRole('combobox')).toHaveValue('');
+      expect(getByText('Color has been cleared')).toBeInTheDocument();
+    }
+  );
+});
+
+describe('Combobox delayed controlled clear announcements', () => {
+  it.each([false, true])(
+    'announces when a controlled owner accepts reset in a later commit (native=%s)',
+    native => {
+      let acceptClear;
+      function Consumer() {
+        const [selectedItem, setSelectedItem] = React.useState('Red');
+        const onSelectedItemChange = changes => {
+          acceptClear = () => setSelectedItem(changes.selectedItem);
+        };
+
+        return (
+          <Combobox
+            labelText="Color"
+            items={['Red', 'Blue']}
+            isClearable
+            selectedItem={selectedItem}
+            inputValue={selectedItem || ''}
+            {...(native
+              ? { downshift: { combobox: { onSelectedItemChange } } }
+              : { onSelectedItemChange })}
+          />
+        );
+      }
+      const { getByTestId, getByText, queryByText } = render(<Consumer />);
+
+      fireEvent.click(getByTestId('clearIndicator'));
+      expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+      act(() => acceptClear());
+      expect(getByText('Color has been cleared')).toBeInTheDocument();
+    }
+  );
+
+  it('discards a pending clear when another selection is accepted', () => {
+    let updateSelection;
+    function Consumer() {
+      const [selectedItem, setSelectedItem] = React.useState('Red');
+
+      updateSelection = setSelectedItem;
+
+      return (
+        <Combobox
+          labelText="Color"
+          items={['Red', 'Blue']}
+          isClearable
+          selectedItem={selectedItem}
+          inputValue={selectedItem || ''}
+        />
+      );
+    }
+    const { getByTestId, queryByText } = render(<Consumer />);
+
+    fireEvent.click(getByTestId('clearIndicator'));
+    act(() => updateSelection('Blue'));
+    act(() => updateSelection(null));
+    expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+  });
+});
+
+it('retains Combobox clear intent when the controlled value is recreated and relabeled', () => {
+  let updateSelection;
+  const initialItem = { value: 'red', label: 'Red' };
+  function Consumer() {
+    const [selectedItem, setSelectedItem] = React.useState(initialItem);
+
+    updateSelection = setSelectedItem;
+
+    return (
+      <Combobox
+        labelText="Color"
+        items={selectedItem ? [selectedItem] : [initialItem]}
+        selectedItem={selectedItem}
+        inputValue={selectedItem?.label || ''}
+        isClearable
+      />
+    );
+  }
+  const { getByTestId, getByText, queryByText } = render(<Consumer />);
+
+  fireEvent.click(getByTestId('clearIndicator'));
+  act(() => updateSelection({ value: 'red', label: 'Crimson' }));
+  expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+  act(() => updateSelection(null));
+  expect(getByText('Color has been cleared')).toBeInTheDocument();
+});
+
+it('discards Combobox clear intent after another keyboard interaction', () => {
+  let acceptClear;
+  function Consumer() {
+    const [selectedItem, setSelectedItem] = React.useState('Red');
+
+    acceptClear = () => setSelectedItem(null);
+
+    return (
+      <Combobox
+        labelText="Color"
+        items={['Red', 'Blue']}
+        selectedItem={selectedItem}
+        inputValue={selectedItem || ''}
+        isClearable
+      />
+    );
+  }
+  const { getByTestId, getByRole, queryByText } = render(<Consumer />);
+
+  fireEvent.click(getByTestId('clearIndicator'));
+  fireEvent.keyDown(getByRole('combobox'), { key: 'ArrowDown' });
+  act(() => acceptClear());
+  expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+});
+
+it('announces Combobox delayed native clearing that overrides a matching default', () => {
+  let acceptClear;
+  function Consumer() {
+    const [selectedItem, setSelectedItem] = React.useState('Red');
+
+    return (
+      <Combobox
+        labelText="Color"
+        items={['Red', 'Blue']}
+        selectedItem={selectedItem}
+        defaultSelectedItem="Red"
+        inputValue={selectedItem || ''}
+        isClearable
+        downshift={{
+          combobox: {
+            stateReducer: (_state, action) =>
+              action.type === DownshiftComboboxStateChangeTypes.FunctionReset
+                ? { ...action.changes, selectedItem: null, inputValue: '' }
+                : action.changes,
+            onSelectedItemChange: changes => {
+              acceptClear = () => setSelectedItem(changes.selectedItem);
+            },
+          },
+        }}
+      />
+    );
+  }
+  const { getByTestId, getByText, queryByText } = render(<Consumer />);
+
+  fireEvent.click(getByTestId('clearIndicator'));
+  expect(queryByText('Color has been cleared')).not.toBeInTheDocument();
+  act(() => acceptClear());
+  expect(getByText('Color has been cleared')).toBeInTheDocument();
 });

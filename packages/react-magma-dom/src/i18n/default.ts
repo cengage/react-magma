@@ -98,6 +98,12 @@ export const defaultI18n: I18nInterface = {
       'reset selection for {labelText}. {selectedItem} is selected',
     createLabel: 'Create "{inputValue}"',
     clearAnnounce: '{labelText} has been cleared',
+    itemSelectedAnnounce: '{selectedItem} has been selected.',
+    noResultsAnnounce: 'No results are available.',
+    singleResultAnnounce:
+      '{resultCount} result is available, use up and down arrow keys to navigate. Press Enter key to select.',
+    multipleResultsAnnounce:
+      '{resultCount} results are available, use up and down arrow keys to navigate. Press Enter key to select.',
     multi: {
       clearIndicatorAriaLabel:
         'reset selection for {labelText}. {selectedItem} are selected',
@@ -288,6 +294,12 @@ export const defaultI18n: I18nInterface = {
     clearAnnounce: '{labelText} has been cleared',
     expandedAnnounce: '{labelText} list expanded',
     collapsedAnnounce: '{labelText} list collapsed',
+    itemSelectedAnnounce: '{selectedItem} has been selected.',
+    noResultsAnnounce: 'No results are available.',
+    singleResultAnnounce:
+      '{resultCount} result is available, use up and down arrow keys to navigate. Press Enter or Space Bar keys to select.',
+    multipleResultsAnnounce:
+      '{resultCount} results are available, use up and down arrow keys to navigate. Press Enter or Space Bar keys to select.',
     multi: {
       clearIndicatorAriaLabel:
         'reset selection for {labelText}. {selectedItem} are selected',

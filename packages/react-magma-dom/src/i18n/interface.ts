@@ -111,6 +111,14 @@ export interface I18nInterface {
     clearIndicatorAriaLabel: string;
     createLabel: string;
     clearAnnounce: string;
+    /** Legacy fallback selection message. Supports {selectedItem}. */
+    itemSelectedAnnounce?: string;
+    /** Legacy fallback message when no results are available. */
+    noResultsAnnounce?: string;
+    /** Legacy fallback for one result. Supports {resultCount}. */
+    singleResultAnnounce?: string;
+    /** Legacy fallback for multiple results. Supports {resultCount}. */
+    multipleResultsAnnounce?: string;
     multi: {
       clearIndicatorAriaLabel: string;
       clearAnnounce: string;
@@ -282,6 +290,14 @@ export interface I18nInterface {
     clearAnnounce: string;
     expandedAnnounce: string;
     collapsedAnnounce: string;
+    /** Legacy fallback selection message. Supports {selectedItem}. */
+    itemSelectedAnnounce?: string;
+    /** Legacy fallback message when no results are available. */
+    noResultsAnnounce?: string;
+    /** Legacy fallback for one result. Supports {resultCount}. */
+    singleResultAnnounce?: string;
+    /** Legacy fallback for multiple results. Supports {resultCount}. */
+    multipleResultsAnnounce?: string;
     multi: {
       clearIndicatorAriaLabel: string;
       clearAnnounce: string;
