@@ -1,5 +1,12 @@
 # Change Log
 
+## 6.0.4-v6-next.4
+
+### Patch Changes
+
+- 28fe089: ci(Playwright): add axe Watcher Storybook scans using the configured API key secret
+- 6864d05: docs(agents): clarify contributor workflows, focused validation and supported release tracks
+
 ## 6.0.4-v6-next.3
 
 ### Patch Changes
