@@ -1,5 +1,11 @@
 # Change Log
 
+## 1.1.13-next.0
+
+### Patch Changes
+
+- 7cc0606: docs(landing): add downloadable consumer AI rules and setup guidance
+
 ## 1.1.12
 
 ### Patch Changes
