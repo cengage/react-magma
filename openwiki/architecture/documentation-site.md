@@ -12,7 +12,7 @@ A **Gatsby 3 + MDX** static site that is the canonical reference for every compo
   - `api-intro/`, `design-intro/` — section landing/overview pages.
   - `data-visualization/*.mdx` — docs for the `@react-magma/charts` package; the current pages are `introduction.mdx`, `chart-types.mdx`, and `chart-demos.mdx`.
   - Root-level pages: `index.js` (homepage), `404.js`, `contribution-guidelines.mdx`, `select-migration.mdx`, `theme-settings.mdx`.
-  - `src/components/`, `src/utils/` — shared layout, navigation, and code-renderer components for the site. Current API and design pages are wrapped with `PageContent`.
+  - `src/components/`, `src/utils/` — shared layout/nav/code-renderer components. `Layout` supplies `PageContent` through the MDX provider; API pages use `<PageContent componentName="button" type="api">`.
 - Depends on `@react-magma/charts` and `@react-magma/dropzone` directly so it can demo those packages too; uses `prism-react-renderer` for code blocks and `downshift`/`@data-driven-forms/react-form-renderer` for interactive demo widgets.
 
 ### Creating or updating a component doc page
@@ -28,7 +28,7 @@ props:
 ---
 ```
 
-...then wrap the page in `<PageContent componentName="..." type="api">` and import any `react-magma-dom` components needed for live examples. Keep wording and structure consistent with existing pages (`CONTRIBUTING.md`).
+...then wrap page content in `<PageContent componentName="component_name" type="api">...</PageContent>` and import the components needed for live examples. Follow the current page/template for its `componentName` and prop-table wiring; `PageContent` is supplied by the MDX provider, so no `ScopeableLayout` import is needed. Keep wording/structure consistent with existing pages (`CONTRIBUTING.md`).
 
 **Run locally**: `npm run docs` (alias for `lerna run --scope react-magma-docs develop`) serves at `http://localhost:8000`. Note it does not hot-reload CodeSandbox embeds.
 
@@ -36,7 +36,7 @@ props:
 
 A small, **non-Gatsby** static site (plain EJS templates + a Node build script) that serves as a marketing/version-index page rather than component documentation.
 
-- `package.json` scripts run `scripts/build.js`, which uses `axios` to query package metadata, `semver` to sort/filter stable `react-magma-dom` v4 releases plus the hardcoded legacy versions 2.6.1 and 3.11.0, and groups them by their required peer `react` version to produce a "latest version per supported React version" index.
+- `package.json` scripts run `scripts/build.js`, which uses `axios` to query package metadata and `semver` to filter stable releases (v4 and newer, plus configured legacy versions). It groups releases by major version and includes their React peer requirements in the version index; this historical listing does not define the supported development tracks.
 - `templates/index.html` (EJS) renders the resulting static landing page, later deployed alongside the docs site (see CI in [Contributing & Tooling](../workflows/contributing-and-tooling.md#ci-workflows)).
 - Build with `npm run build:landing` from the repo root.
 

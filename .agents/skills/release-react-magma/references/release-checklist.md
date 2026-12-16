@@ -1,7 +1,9 @@
 # React Magma Release Checklist
 
-Use this checklist after selecting v5 or v4 in `SKILL.md`. Run commands from the
-repository root.
+This is the retained historical v5/v4 checklist, not the current release procedure.
+For supported v7/v6 work, follow the entry point in `SKILL.md` and read the current
+checklist and matching helpers from `origin/dev`. Do not execute the old commands
+below as current instructions.
 
 ## Source Priority
 

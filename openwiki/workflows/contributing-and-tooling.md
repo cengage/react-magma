@@ -5,7 +5,7 @@ This page explains the *why* behind the monorepo tooling; for the exact command/
 ## Monorepo orchestration: Lerna + Nx
 
 - **npm workspaces** (`package.json`): `workspaces: ["website/*", "packages/*", "tests/*"]`.
-- **Lerna** (`lerna.json`) runs cross-package scripts and handles independent semantic versioning (`"version": "independent"`). Its legacy `lerna publish` allow-list contains `dev`, `main`, and `hotfix/*`; the stable v4 workflow publishes with Changesets instead.
+- **Lerna** (`lerna.json`) runs cross-package scripts and handles independent semantic versioning (`"version": "independent"`). Its `lerna publish` allow-list retains all eight integration/stable branches plus `hotfix/*`; the stable v6 workflow publishes with Changesets instead.
 - **Nx** (`nx.json`) caches `build` and declares build dependencies — e.g. `charts` and `dropzone` both depend on `react-magma-dom:build`.
 - Root `package.json` scripts wrap these tools: `npm run build` runs workspace builds through Lerna, while `npm run build:lite` excludes `react-magma-docs` and is what `postinstall` runs after `npm ci`.
 
@@ -33,11 +33,11 @@ This keeps new components aligned with the conventions in [Component Library Arc
 
   List every affected package (`react-magma-dom`, `@react-magma/charts`, `@react-magma/dropzone`, `react-magma-docs`); use `patch`/`minor`/`major` per semver impact.
 - The repo runs in **prerelease mode** much of the time — recent commit history shows a repeating `chore: enter prerelease mode` commit pattern that bumps `.changeset/pre.json` and package `CHANGELOG.md`/`package.json` versions as changesets accumulate (`version:prerelease`/`version:exit` scripts wrap `changeset pre enter/exit`).
-- `.github/workflows/publish.yml` runs `version:pkgs` and then `npm run release` (`changeset publish`). The separate `publish` script (`copy:readme` + `lerna publish`) is a legacy/manual path, not the stable workflow. Stable v4 packages publish with the `v4-latest` dist-tag after the release workflow update.
+- `.github/workflows/publish.yml` runs `version:pkgs` and then `npm run release` (`changeset publish`). The separate `publish` script (`copy:readme` + `lerna publish`) is a legacy/manual path, not the stable workflow. Stable v6 packages publish with the `v6-latest` dist-tag; integration uses `v6-next`.
 
 ## Branching, commits, PRs
 
-- Branch from and target **`v4/dev`**, not `v4/main` or the v5 branches.
+- Start changes on and target **`dev`** (v7, React 18), then cherry-pick/adapt for **`v6/dev`** (v6, React 17) and validate there separately. v4 and v5 are unsupported; do not backport to them. Existing legacy workflow triggers do not change this support policy. Ordinary PRs do not target stable branches.
 - **Conventional Commits scoped by component, package, or docs area**, e.g. `feat(TreeView): support folder expansion`, `fix(chart): add accessible chart role`, `docs(OpenWiki): correct repository guidance`, `docs(AGENTS): clarify commit rules`. Husky's `commit-msg` hook validates via commitlint; `pre-commit` runs lint-staged, including related package Jest tests for JS/TS and configured ESLint/Prettier steps — see `.lintstagedrc`, `commitlint.config.js`, `.husky/`.
 - PRs should link the issue, describe the change, include UI screenshots/GIFs for visual changes, list test steps/edge cases, and update docs for any public-API change.
 
@@ -47,7 +47,7 @@ Because many downstream products consume these packages, a backward-incompatible
 
 ## CI workflows (`.github/workflows/`)
 
-- **`preview.yml`** — runs on PRs to `dev`/`main`/`v4/dev`/`v4/main`: `npm ci --legacy-peer-deps`, Jest, Playwright, the docs build, `npm run build:storybook`, and Netlify previews for both docs and Storybook with a v4/v5 alias derived from the target branch.
+- **`preview.yml`** — retains triggers for all eight integration/stable branches: `npm ci --legacy-peer-deps`, `npm test` (AI generation/checking, then Jest), Playwright, `npm run build:docs`, `npm run build-storybook`, and Netlify previews tagged by target branch. Chromatic runs only for `dev`/`main`. These triggers include unsupported tracks; they are not a support matrix. Current workflows do not invoke `lint:ci`.
 - **`publish.yml`** — versions and publishes packages, then builds and deploys the appropriate docs, Storybook, and landing artifacts for development and stable branches.
 - **`deploy-v2-docs.yml`** — deploys the v2 documentation site.
 - **`snyk-monitor.yml` / `snyk-pr.yml`** — dependency vulnerability scanning.

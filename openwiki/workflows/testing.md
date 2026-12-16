@@ -1,6 +1,6 @@
 # Testing Guidance
 
-Two automated testing layers cover this repo: unit/accessibility tests (Jest) and Storybook-driven end-to-end tests (Playwright). See [Contributing & Tooling](contributing-and-tooling.md#ci-workflows) for when these run in CI.
+Three layers of testing cover this repo: unit/a11y tests (Jest), Storybook-driven end-to-end tests (Playwright), and visual regression (Chromatic, run in CI for `dev`/`main`). See [Contributing & Tooling](contributing-and-tooling.md#ci-workflows) for when these run in CI.
 
 ## Unit & accessibility tests — Jest
 
@@ -8,7 +8,7 @@ Two automated testing layers cover this repo: unit/accessibility tests (Jest) an
 - Tests are **colocated** with components: `ComponentName.test.js` lives in the component folder next to the implementation/re-export files, using React Testing Library + `@testing-library/user-event`, asserting both behavior and accessibility (`jest-axe`) where relevant.
 - Snapshot tests live under each component's `__snapshots__/` — review diffs deliberately; don't blindly regenerate.
 - Run:
-  - `npm test` from the repo root (Jest across package projects).
+  - `npm test` from the repo root (`pretest` generates/checks the consumer AI guide, then Jest runs across package projects).
   - `npm run test-watch` for watch mode.
   - `npm run test-dom` to run only `react-magma-dom` tests in watch mode.
   - `npm test -- --coverage` to generate coverage reports (output in `/coverage`). No enforced coverage threshold.
@@ -20,15 +20,21 @@ Two automated testing layers cover this repo: unit/accessibility tests (Jest) an
 - Run: `npm run playwright:test` (all specs), `npm run playwright:report` (view last HTML report), `npm run playwright:codegen` (record a new spec), `npm run playwright:realtime` (Playwright UI mode).
 - CI runs Playwright with 2 retries and a single worker (`preview.yml`).
 
+## Visual regression — Chromatic
+
+- Triggered in `.github/workflows/preview.yml` on PRs targeting `dev`/`main`, using `storybook-static` (built via `npm run build-storybook`) with `onlyChanged: true`. Treated as advisory (`exitZeroOnChanges: true`) rather than a hard gate. PRs targeting `v6/dev`/`v6/main` do not run this step.
+
 ## What to run when changing an area
 
 | Change area | Run |
 |---|---|
-| A single component's logic/props | `npm run test-dom` (or the package's `npm test`), plus its Storybook story if behavior/interaction changed |
+| A single component's logic/props | Exact-path, non-watch Jest run from the [agent task guide](agent-tasks.md#iterate-with-focused-checks), plus its Storybook story if behavior/interaction changed |
 | Shared theme/i18n/hooks | Broad `npm test` from repo root (many components depend on these) |
 | Anything affecting DOM structure, ARIA, or keyboard interaction | Check `jest-axe` assertions in the component's test file, and update the corresponding Playwright spec under `tests/playwright/tests/storybook/<component>/` when one exists or the change warrants new E2E coverage |
 | Public API additions/removals | The affected package tests plus `npm run build` for emitted types and cross-workspace compatibility |
-| Charts/Dropzone | That package's own tests (`packages/charts`/`packages/dropzone` `jest.config.js`) plus its Storybook stories |
+| Charts/Dropzone | Rebuild core first if it changed, then that package's own tests plus its Storybook stories; these tests import core from `dist` |
 | Docs site content | `npm run docs` locally to visually verify the MDX page renders and prop tables are correct |
 
 Run `npm run lint`, `npm test`, and `npm run build` separately before considering a change done (`AGENTS.md`'s definition of done). The build compiles every workspace package and catches cross-package breakage that unit tests alone might miss.
+
+This track has no root `compiler-checks` or `prebuild` script. Focused iteration does not replace the full definition of done. Follow the [task guide](agent-tasks.md#check-behavior-at-the-right-level) for regression-test proof, axe limitations, keyboard/focus and browser/assistive-tech checks.

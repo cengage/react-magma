@@ -70,13 +70,13 @@ Source: `src/inverse/index.ts`.
 ## Public API surface (`src/index.ts`)
 
 - First line is `import './theme/styled'` — a side-effect import performing the Emotion theme type augmentation globally for consumers.
-- v4 generally exports values and types together through `export { ... }` or `export *`. The barrel also contains selected nested exports, so check `src/index.ts` before assuming the export shape.
+- v6 generally exports values and types together through `export { ... }` or `export *`. The barrel also contains selected nested exports, so check `src/index.ts` before assuming the export shape.
 - Theme/i18n/inverse primitives (`ThemeContext`, `magma`, `I18nContext`, `InverseContext`, `useIsInverse`, the public hooks) are exported for advanced consumers building custom providers.
 - This is the single entry point for the whole design system — adding a public component means adding the appropriate value/type exports here, or following the established `export *` pattern for that component family.
 
 ## Build process
 
-- `npm run build` in the package runs `tsdx build`, then a `postbuild` step (`npm run generate-properties`) runs `scripts/generateJSON.js` to emit `dist/properties.json` — TypeDoc-derived component prop metadata consumed by the docs site to auto-render prop tables (see [Documentation Site](documentation-site.md)).
+- `npm run build` in the package runs `tsdx build`, then `postbuild` runs `generate-properties` and `generate-ai`. `scripts/generateJSON.js` emits `dist/properties.json` — TypeDoc-derived component prop metadata consumed by the docs site (see [Documentation Site](documentation-site.md)); `scripts/generate-skill.js` builds the consumer AI guide from `ai-src/` and public exports.
 - `scripts/copy-changelog.js`, `scripts/getAlias.js`, `scripts/getVersion.js` are small release/tooling helpers.
 - Package dependencies of note: `@emotion/react`/`styled` (styling), `@floating-ui/react[-dom]` (positioning for popovers/tooltips/dropdowns), `react-virtual` (virtualization, e.g. large tables/comboboxes), `date-fns` (date handling), `downshift` (combobox/select primitives), `framer-motion` (animation), `polished`, `uuid`.
 
