@@ -1,9 +1,35 @@
 ---
 name: release-react-magma
-description: Prepare, audit, dry-run, and complete React Magma stable releases for the v5 (`dev` to `main`) or v4 (`v4/dev` to `v4/main`) tracks. Use when Codex is asked to compare fixes across v5 and v4, identify backport or forward-port candidates, open or review a release branch, reconcile Changesets prerelease state, predict package versions and changelogs, fix release lockfiles, validate publishing readiness, or synchronize stable branches back into their development branches after release.
+description: Prepare or review releases for the supported v7 and v6 tracks using the current release skill and helpers from origin/dev. Use for fix-parity audits, release branches, Changesets prerelease state, lockfiles, publishing readiness and stable-to-development synchronization. The v4/v5 procedures bundled in this v6 checkout are historical only.
 ---
 
 # Release React Magma
+
+## Supported-Track Entry Point
+
+Only v7 (`dev` / `main`, React 18) and v6 (`v6/dev` / `v6/main`, React 17) are
+supported. New changes start on v7 and are adapted for v6. v4/v5 receive no
+backports or routine releases.
+
+This checkout's bundled release procedures and helper scripts predate that track
+matrix. **Do not execute the historical procedure below or its v4/v5 helpers.**
+For current release work, fetch `origin` and read the maintained skill and the
+references it selects from `origin/dev`, starting with:
+
+```bash
+git show origin/dev:.agents/skills/release-react-magma/SKILL.md
+```
+
+Read helper implementations from the same ref. If executing them, materialize
+that current skill directory in a temporary location and run its helpers from
+the selected repository worktree. Do not mix current instructions with this
+checkout's historical scripts or infer track support from old flag names.
+Verify all commands, prerelease state, npm tags and workflow behavior against the
+selected track; v6 must publish under `v6-latest`, never the default `latest`.
+Keep the current `AGENTS.md` requirements, including this track's separate lint,
+tests and build. Preparing a release does not authorize merging or publishing.
+
+## Historical V5/V4 Procedure (Reference Only)
 
 Prepare releases without pushing directly to a stable branch. Treat a push to
 `main` or `v4/main` as a production publishing action.

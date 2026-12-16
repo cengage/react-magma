@@ -26,6 +26,6 @@ Wraps **`react-dropzone`** with Magma styling, previews, and accessible status a
 - `DropzoneProps` extends `FormFieldContainerBaseProps` and exposes file constraints, drag behavior, upload lifecycle callbacks, thumbnail handling, and a `dropzoneOptions` pass-through to `react-dropzone`, among other form-field props. **Note**: a code comment states these props are manually copied into `dropzone.mdx` — the docs page for this component is hand-maintained, not derived from `properties.json` the way `react-magma-dom` components are.
 - `DragState` (`error | dragAccept | dragReject | dragActive | default`) drives styled visual states; `OnSendFileProps` (`onError`/`onFinish`/`onProgress`) is the integration point for consumers wiring up real uploads.
 - Sibling files: `FileIcon.tsx`, `FilePreview.ts`, `Preview.tsx`, `utils.ts`.
-- **Build**: `microbundle`, same as `react-magma-dom`.
+- **Build**: `microbundle` (core uses `tsdx build`).
 
 **Change checklist**: keep new props documented by hand in the docs `.mdx` (not auto-generated); preserve `Announce`-based status messaging for a11y; add a changeset scoped to `@react-magma/dropzone`.
