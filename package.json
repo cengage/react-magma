@@ -36,6 +36,8 @@
     "pretest": "npm run generate-ai --workspace=react-magma-dom && npm run check-ai --workspace=react-magma-dom",
     "postinstall": "npm run build:lite",
     "playwright:test": "lerna exec --scope playwright -- npx playwright test",
+    "preplaywright:axe": "lerna run compiler-checks --scope playwright && lerna run lint:check --scope playwright",
+    "playwright:axe": "AXE_WATCHER=true lerna exec --scope playwright -- npx playwright test --project=chromium",
     "playwright:report": "lerna exec --scope playwright -- npx playwright show-report",
     "playwright:codegen": "lerna exec --scope playwright -- npx playwright codegen",
     "playwright:realtime": "lerna exec --scope playwright -- npx playwright test --ui",
@@ -161,6 +163,7 @@
     "npm": ">=11.11.0"
   },
   "devDependencies": {
+    "@axe-core/watcher": "4.7.1",
     "autoprefixer": "^10.4.21",
     "postcss": "^8.5.3",
     "rollup-plugin-postcss": "^4.0.2"

@@ -14,3 +14,7 @@ packages/react-magma-landing/dist
 
 .nx/cache
 .nx/workspace-data
+
+tests/playwright/axe-report/
+tests/playwright/playwright-report/
+tests/playwright/test-results/
