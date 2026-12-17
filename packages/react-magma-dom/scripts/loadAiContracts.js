@@ -11,6 +11,7 @@ const CATEGORIES = new Set([
   'Layout',
   'Content and data',
   'Utilities',
+  'Add-on packages',
 ]);
 const LIST_SECTIONS = new Set(['Search terms', 'Use instead', 'Includes']);
 const TEXT_SECTIONS = new Set(['Guidance', 'Example']);

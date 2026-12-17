@@ -37,11 +37,10 @@ Theme, i18n, and other package-level APIs: [setup-guide.md](setup-guide.md).
 
 ## Optional add-on packages
 
-- **CarbonChart** (`@react-magma/charts`) — Accessible chart (`type`: bar, line, area, pie, donut, gauge, scatter…); `chartToolbar` adds table view, fullscreen and downloads (chart, graph, data visualization, bar chart, line chart, pie chart, dashboard). Also: CarbonChartType.
-- **ChartTable** (`@react-magma/charts`) — Parts for a custom chart toolbar and table view; prefer `CarbonChart` `chartToolbar` (chart toolbar, chart data table, fullscreen chart). Also: ChartDataTable, ChartFullscreenButton, ChartMoreOptionsButton, ChartTableButton, ChartTableModal, ChartToolbar.
-- **Dropzone** (`@react-magma/dropzone`) — Drag-and-drop file upload with previews, type/size/count limits and progress (file upload, drag and drop, dropzone, file input, attachment, uploader). Also: FileIcon.
+- **Charts** — [CarbonChart](components/CarbonChart.md) and the [ChartTable supporting exports](components/ChartTable.md), from `@react-magma/charts`.
+- **File uploads** — [Dropzone](components/Dropzone.md), from `@react-magma/dropzone`.
 
-These packages are installed and versioned separately. Check the installed package's public exports and declarations before using its API; if it is absent, propose installing a compatible version and ask first. This `react-magma-dom` index does not describe add-on APIs. Do not assume a separate charts CSS import: check the installed package's published files.
+These packages are installed and versioned separately. Use this guide for discovery and read the linked declarations from the installed add-on before using its API. The cards identify the package versions used to generate this guide; the installed declarations remain authoritative. If an add-on is absent, propose installing a compatible version and ask first. Do not assume a separate charts CSS import: check the installed package's published files.
 
 ### Public hooks
 

@@ -1,5 +1,5 @@
 /**
- * Builds the AI agent skill shipped as `react-magma-dom/ai/`.
+ * Builds the central AI guide shipped in `react-magma-dom/ai/`.
  *
  * Inputs:
  *   - public exports of src/index.ts (resolved with the TypeScript compiler)
@@ -17,9 +17,6 @@ const ts = require('typescript');
 const { loadContracts } = require('./loadAiContracts');
 
 const PKG_ROOT = path.resolve(__dirname, '..');
-const SRC_DIR = path.join(PKG_ROOT, 'src');
-const SRC_INDEX = path.join(SRC_DIR, 'index.ts');
-const AI_SRC_DIR = path.join(PKG_ROOT, 'ai-src');
 const OUT_DIR = path.join(PKG_ROOT, 'ai');
 
 const isValue = symbol => Boolean(symbol.flags & ts.SymbolFlags.Value);
@@ -28,14 +25,22 @@ const isValue = symbol => Boolean(symbol.flags & ts.SymbolFlags.Value);
  * Returns every value export of src/index.ts, grouped by component folder.
  * Type-only exports are skipped: agents find them in .d.ts files.
  */
-function collectPublicApi() {
-  const configPath = path.join(PKG_ROOT, 'tsconfig.json');
+function collectPublicApi(pkgRoot = PKG_ROOT) {
+  const srcDir = path.join(pkgRoot, 'src');
+  const srcIndex = path.join(srcDir, 'index.ts');
+  const pkg = JSON.parse(
+    fs.readFileSync(path.join(pkgRoot, 'package.json'), 'utf8')
+  );
+  const declarationDir = path.posix.dirname(
+    pkg.types || pkg.typings || 'dist/index.d.ts'
+  );
+  const configPath = path.join(pkgRoot, 'tsconfig.json');
   const { config } = ts.readConfigFile(configPath, ts.sys.readFile);
-  const { options } = ts.parseJsonConfigFileContent(config, ts.sys, PKG_ROOT);
-  const program = ts.createProgram([SRC_INDEX], { ...options, noEmit: true });
+  const { options } = ts.parseJsonConfigFileContent(config, ts.sys, pkgRoot);
+  const program = ts.createProgram([srcIndex], { ...options, noEmit: true });
   const checker = program.getTypeChecker();
   const moduleSymbol = checker.getSymbolAtLocation(
-    program.getSourceFile(SRC_INDEX)
+    program.getSourceFile(srcIndex)
   );
 
   const components = {};
@@ -55,25 +60,27 @@ function collectPublicApi() {
     const name = exported.getName();
     const declaration = (symbol.declarations || [])[0];
     const fileName = declaration
-      ? path.relative(SRC_DIR, declaration.getSourceFile().fileName)
+      ? path.relative(srcDir, declaration.getSourceFile().fileName)
       : '';
     const folder = fileName.match(/^components\/([^/]+)\//);
 
     if (folder) {
-      (components[folder[1]] = components[folder[1]] || []).push(name);
-      const targets = (declarations[folder[1]] ||= new Set());
+      const id = folder[1][0].toUpperCase() + folder[1].slice(1);
+
+      (components[id] = components[id] || []).push(name);
+      const targets = (declarations[id] ||= new Set());
 
       // Link the component module and the files behind its public value exports.
       // Do not inspect or reproduce their prop/type definitions.
       if (
         ['index.ts', 'index.tsx'].some(file =>
-          fs.existsSync(path.join(SRC_DIR, 'components', folder[1], file))
+          fs.existsSync(path.join(srcDir, 'components', folder[1], file))
         )
       ) {
-        targets.add(`dist/components/${folder[1]}/index.d.ts`);
+        targets.add(`${declarationDir}/components/${folder[1]}/index.d.ts`);
       }
       targets.add(
-        `dist/${fileName.replace(/\\/g, '/').replace(/\.[cm]?[jt]sx?$/, '.d.ts')}`
+        `${declarationDir}/${fileName.replace(/\\/g, '/').replace(/\.[cm]?[jt]sx?$/, '.d.ts')}`
       );
     } else if (!name.startsWith('use')) {
       core.push(name);
@@ -85,8 +92,8 @@ function collectPublicApi() {
   return { components, declarations, core: core.sort() };
 }
 
-function loadCatalog() {
-  return loadContracts();
+function loadCatalog(pkgRoot) {
+  return loadContracts(path.join(pkgRoot, 'ai-src/contracts'));
 }
 
 /**
@@ -180,7 +187,7 @@ function fillTemplate(template, values) {
   });
 }
 
-function buildCatalogFiles(categories, version) {
+function buildCatalogFiles(categories, version, packageName) {
   const files = {};
   const route = [
     `# React Magma component index (${version})`,
@@ -199,54 +206,67 @@ function buildCatalogFiles(categories, version) {
     ];
 
     route.push(`- [${category}](${categoryPath}) (${items.length})`);
-    items.forEach(({ folder, entry, exports, declarations = [] }) => {
-      const detailPath = `components/${folder}.md`;
-      const primaryExport = exports.includes(folder);
-      const terms = entry.keywords?.join(', ');
-      const links = declarations
-        .map(file => `[${file.replace('dist/components/', '')}](../../${file})`)
-        .join(', ');
+    items.forEach(
+      ({
+        folder,
+        entry,
+        exports,
+        declarations = [],
+        packageName: itemPackage = packageName,
+        version: itemVersion = version,
+        declarationPrefix = '../../',
+      }) => {
+        const detailPath = `components/${folder}.md`;
+        const primaryExport = exports.includes(folder);
+        const terms = entry.keywords?.join(', ');
+        const links = declarations
+          .map(
+            file =>
+              `[${file.replace('dist/components/', '')}](${declarationPrefix}${file})`
+          )
+          .join(', ');
 
-      lines.push(
-        `- [${folder}](../${detailPath})${primaryExport ? '' : ' (supporting API)'} — ${entry.purpose || 'Purpose not documented'}${terms ? ` (${terms})` : ''}. Declarations: ${links}`
-      );
-      const detail = [
-        `# ${folder}`,
-        '',
-        `Package: \`react-magma-dom@${version}\``,
-        '',
-        entry.purpose || 'Purpose not documented',
-        '',
-      ];
+        lines.push(
+          `- [${folder}](../${detailPath})${primaryExport ? '' : ' (supporting API)'} — ${entry.purpose || 'Purpose not documented'}${terms ? ` (${terms})` : ''}. Declarations: ${links}`
+        );
+        const detail = [
+          `# ${folder}`,
+          '',
+          `Package: \`${itemPackage}@${itemVersion}\``,
+          '',
+          entry.purpose || 'Purpose not documented',
+          '',
+        ];
 
-      if (primaryExport) {
+        if (primaryExport) {
+          detail.push(
+            `Import: \`import { ${folder} } from '${itemPackage}';\``,
+            ''
+          );
+        } else {
+          detail.push(
+            'There is no public component export with this name. Use the related public exports below.',
+            ''
+          );
+        }
         detail.push(
-          `Import: \`import { ${folder} } from 'react-magma-dom';\``,
+          `Public value exports: ${exports.map(name => `\`${name}\``).join(', ')}`,
+          '',
+          `Declarations: ${links}`,
           ''
         );
-      } else {
-        detail.push(
-          'There is no public component export with this name. Use the related public exports below.',
-          ''
-        );
+        if (entry.useInstead) {
+          detail.push('## Choose instead', '');
+          Object.entries(entry.useInstead).forEach(([need, target]) => {
+            detail.push(`- ${need} → [${target}](${target}.md)`);
+          });
+          detail.push('');
+        }
+        if (entry.guidance) detail.push('## Usage', '', entry.guidance, '');
+        if (entry.example) detail.push('## Example', '', entry.example, '');
+        files[detailPath] = detail.join('\n');
       }
-      detail.push(
-        `Public value exports: ${exports.map(name => `\`${name}\``).join(', ')}`,
-        '',
-        `Declarations: ${links}`,
-        ''
-      );
-      if (entry.useInstead) {
-        detail.push('## Choose instead', '');
-        Object.entries(entry.useInstead).forEach(([need, target]) => {
-          detail.push(`- ${need} → [${target}](${target}.md)`);
-        });
-        detail.push('');
-      }
-      if (entry.guidance) detail.push('## Usage', '', entry.guidance, '');
-      if (entry.example) detail.push('## Example', '', entry.example, '');
-      files[detailPath] = detail.join('\n');
-    });
+    );
     files[categoryPath] = lines.join('\n') + '\n';
   });
   files['index.md'] = route.join('\n') + '\n';
@@ -259,13 +279,46 @@ function buildCatalogFiles(categories, version) {
  * touching the disk so the result can be asserted in tests.
  */
 function build() {
+  const pkgRoot = PKG_ROOT;
+  const aiSrcDir = path.join(pkgRoot, 'ai-src');
   const pkg = JSON.parse(
-    fs.readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8')
+    fs.readFileSync(path.join(pkgRoot, 'package.json'), 'utf8')
   );
-  const api = collectPublicApi();
-  const { categories, problems } = resolveCatalog(loadCatalog(), api);
+  const api = collectPublicApi(pkgRoot);
+  const { categories, problems } = resolveCatalog(loadCatalog(pkgRoot), api);
+
+  for (const folder of ['charts', 'dropzone']) {
+    const addonRoot = path.resolve(pkgRoot, '..', folder);
+    const addonPkg = JSON.parse(
+      fs.readFileSync(path.join(addonRoot, 'package.json'), 'utf8')
+    );
+    const addon = resolveCatalog(
+      loadCatalog(addonRoot),
+      collectPublicApi(addonRoot)
+    );
+
+    problems.push(
+      ...addon.problems.map(problem => `${addonPkg.name}: ${problem}`)
+    );
+    for (const category of addon.categories) {
+      let target = categories.find(item => item.category === category.category);
+
+      if (!target) {
+        target = { category: category.category, items: [] };
+        categories.push(target);
+      }
+      target.items.push(
+        ...category.items.map(item => ({
+          ...item,
+          packageName: addonPkg.name,
+          version: addonPkg.version,
+          declarationPrefix: `../../../${addonPkg.name}/`,
+        }))
+      );
+    }
+  }
   const template = fs.readFileSync(
-    path.join(AI_SRC_DIR, 'skill-template.md'),
+    path.join(aiSrcDir, 'skill-template.md'),
     'utf8'
   );
 
@@ -277,14 +330,14 @@ function build() {
     }),
   };
 
-  Object.assign(files, buildCatalogFiles(categories, pkg.version));
+  Object.assign(files, buildCatalogFiles(categories, pkg.version, pkg.name));
 
-  const sourceFiles = fs.readdirSync(AI_SRC_DIR);
+  const sourceFiles = fs.readdirSync(aiSrcDir);
 
   sourceFiles
     .filter(file => file.endsWith('.md') && file !== 'skill-template.md')
     .forEach(file => {
-      files[file] = fs.readFileSync(path.join(AI_SRC_DIR, file), 'utf8');
+      files[file] = fs.readFileSync(path.join(aiSrcDir, file), 'utf8');
     });
 
   Object.entries(files).forEach(([file, content]) => {
