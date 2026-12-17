@@ -223,15 +223,21 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
 
     React.useEffect(() => {
       if (toastsArray) {
-        toastsArray.current = toastsArray.current.includes(
-          containerElement.current
-        )
+        const toastElement = containerElement.current;
+
+        toastsArray.current = toastsArray.current.includes(toastElement)
           ? toastsArray.current
-          : toastsArray.current.concat([containerElement.current]);
+          : toastsArray.current.concat([toastElement]);
 
         calculateAndSetBottomOffsetForToast();
+
+        return () => {
+          toastsArray.current = toastsArray.current.filter(
+            toast => toast !== toastElement
+          );
+        };
       }
-    }, []);
+    }, [toastsArray]);
 
     React.useEffect(() => {
       calculateAndSetBottomOffsetForToast();
