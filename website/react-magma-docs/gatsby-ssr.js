@@ -9,6 +9,8 @@ import React from 'react';
 import { Layout } from './src/components/layout';
 import { MainContainer } from './src/components/MainContainer';
 
+const { docsVersion } = require('./docsVersion');
+
 export const wrapRootElement = ({ element }) => {
   return <MainContainer>{element}</MainContainer>;
 };
@@ -18,15 +20,6 @@ export const wrapPageElement = ({ element, props }) => {
   // including location, data, etc - you don't need to pass it
   return <Layout {...props}>{element}</Layout>;
 };
-
-const pathPrefix = process.env.PATH_PREFIX || '/';
-// Keep the search metadata aligned with the public react-magma-dom release.
-const packageVersion =
-  require('../../packages/react-magma-dom/package.json').version;
-const docsVersion =
-  pathPrefix.match(/^\/version\/([^/]+)\/?$/)?.[1] ||
-  process.env.GATSBY_DOCS_VERSION ||
-  packageVersion;
 
 export const onRenderBody = ({ setHeadComponents }) => {
   setHeadComponents([

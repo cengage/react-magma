@@ -128,47 +128,14 @@ const DocsSearch = ({ isInverse }) => {
         clearKeyboardNavigation();
       }
     };
-    const handleLocalDocSearchNavigation = event => {
-      if (event.target.closest?.('button')) {
-        return;
-      }
-
-      const link = event.target.closest?.('.DocSearch-Hit a');
-
-      if (!link) {
-        return;
-      }
-
-      const localUrl = getDocSearchNavigationUrl(link.href, window.location);
-
-      if (localUrl === link.href) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      if (event.metaKey || event.ctrlKey || event.shiftKey) {
-        window.open(localUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        window.location.assign(localUrl);
-      }
-    };
-
     document.addEventListener('keydown', handleKeyDown, true);
     document.addEventListener('pointerdown', clearKeyboardNavigation, true);
-    document.addEventListener('click', handleLocalDocSearchNavigation, true);
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
       document.removeEventListener(
         'pointerdown',
         clearKeyboardNavigation,
-        true
-      );
-      document.removeEventListener(
-        'click',
-        handleLocalDocSearchNavigation,
         true
       );
       clearKeyboardNavigation();
@@ -189,21 +156,11 @@ const DocsSearch = ({ isInverse }) => {
     }
   `);
 
-  const navigator = React.useMemo(() => {
-    const getNavigationUrl = itemUrl =>
-      getDocSearchNavigationUrl(itemUrl, window.location);
-
-    return {
-      navigate({ itemUrl }) {
-        window.location.assign(getNavigationUrl(itemUrl));
-      },
-      navigateNewTab({ itemUrl }) {
-        window.open(getNavigationUrl(itemUrl), '_blank', 'noopener,noreferrer');
-      },
-      navigateNewWindow({ itemUrl }) {
-        window.open(getNavigationUrl(itemUrl), '_blank', 'noopener,noreferrer');
-      },
-    };
+  const transformItems = React.useCallback(items => {
+    return items.map(item => ({
+      ...item,
+      url: getDocSearchNavigationUrl(item.url, window.location),
+    }));
   }, []);
 
   return (
@@ -348,8 +305,8 @@ const DocsSearch = ({ isInverse }) => {
         apiKey={DOCSEARCH_SEARCH_API_KEY}
         appId={DOCSEARCH_APP_ID}
         indices={getDocSearchIndices(docsVersion)}
-        navigator={navigator}
         theme={isInverse ? 'dark' : 'light'}
+        transformItems={transformItems}
         translations={{
           button: {
             buttonAriaLabel: 'Search documentation',
