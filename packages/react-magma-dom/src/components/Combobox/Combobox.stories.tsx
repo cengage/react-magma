@@ -4,6 +4,7 @@ import { Meta } from '@storybook/react-webpack5';
 import { action } from 'storybook/actions';
 
 import { Button, ButtonType } from '../Button';
+import { ButtonGroup } from '../ButtonGroup';
 import { Card } from '../Card';
 import { CardBody } from '../Card/CardBody';
 import { Form } from '../Form';
@@ -82,6 +83,110 @@ export const Multi = {
     hasPersistentMenu: true,
     placeholder: 'Select item',
   },
+};
+
+const disabledWhileOpenItems = ['Red', 'Blue', 'Green'];
+
+function DisabledWhileOpenExample({ isMulti }: { isMulti: boolean }) {
+  const [disabled, setDisabled] = React.useState(false);
+  const [disableScheduled, setDisableScheduled] = React.useState(false);
+  const [selectedItems, setSelectedItems] = React.useState<string[]>(['Red']);
+  const [selectionChanges, setSelectionChanges] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!disableScheduled) {
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setDisabled(true);
+      setDisableScheduled(false);
+    }, 3000);
+
+    return () => clearTimeout(timeout);
+  }, [disableScheduled]);
+
+  function handleSelectionChange(items: string[]) {
+    setSelectedItems(items);
+    setSelectionChanges(count => count + 1);
+  }
+
+  return (
+    <>
+      <p>
+        Click "Disable in 3 seconds", then open the list. Once disabled, try
+        selecting another option. The selected value and selection change count
+        should stay the same.
+      </p>
+      <ButtonGroup>
+        <Button
+          type={ButtonType.button}
+          disabled={disabled || disableScheduled}
+          onClick={() => setDisableScheduled(true)}
+        >
+          Disable in 3 seconds
+        </Button>
+        <Button
+          type={ButtonType.button}
+          disabled={!disabled && !disableScheduled}
+          onClick={() => {
+            setDisableScheduled(false);
+            setDisabled(false);
+          }}
+        >
+          Enable
+        </Button>
+      </ButtonGroup>
+      <p role="status">
+        {disableScheduled
+          ? 'Disabling in 3 seconds. Open the list now.'
+          : disabled
+            ? 'Field is disabled.'
+            : 'Field is enabled.'}
+      </p>
+      <p>Selected values: {selectedItems.join(', ') || 'none'}</p>
+      <p>Selection changes: {selectionChanges}</p>
+      {isMulti ? (
+        <Combobox
+          isMulti
+          labelText="Multi combobox"
+          items={disabledWhileOpenItems}
+          disabled={disabled}
+          selectedItems={selectedItems}
+          onSelectedItemsChange={changes =>
+            handleSelectionChange(changes.selectedItems)
+          }
+        />
+      ) : (
+        <Combobox
+          labelText="Combobox"
+          items={disabledWhileOpenItems}
+          disabled={disabled}
+          selectedItem={selectedItems[0] ?? null}
+          onSelectedItemChange={changes =>
+            handleSelectionChange(
+              changes.selectedItem ? [changes.selectedItem] : []
+            )
+          }
+        />
+      )}
+    </>
+  );
+}
+
+export const DisabledWhileOpen = {
+  render: ({ isMulti }: { isMulti: boolean }) => (
+    <DisabledWhileOpenExample key={String(isMulti)} isMulti={isMulti} />
+  ),
+  args: {
+    isMulti: false,
+  },
+  argTypes: {
+    isMulti: {
+      control: { type: 'boolean' },
+    },
+  },
+  parameters: { controls: { include: ['isMulti'] } },
 };
 
 export const ErrorMessage = {
