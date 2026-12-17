@@ -18,12 +18,15 @@ props:
   to navigate an entire application.
 </LeadParagraph>
 
-## Basic Usage
+## Basic usage
 
 The tab system is made up of five components:
-`TabsContainer`, which contains both the tabs navigation and the respective content. `Tabs`, which contains the tabs navigation bar.
-`Tab`, which is each individual menu item within the tabs navigation bar. `TabPanelsContainer`, which contains the tab panels and internally handles the index relationship with `Tabs`.
-And `TabPanel`, which contains the individual content sections for each tab.
+
+1. `TabsContainer` contains both the tabs navigation and its respective content.
+2. `Tabs` contains the tabs navigation bar.
+3. `Tab` is each individual menu item within the tabs navigation bar.
+4. `TabPanelsContainer` contains the tab panels and internally handles the index relationship with `Tabs`.
+5. `TabPanel` contains the content for each individual tab.
 
 ```tsx
 import React from 'react';
@@ -62,7 +65,7 @@ export function Example() {
 }
 ```
 
-## Vertical Tabs
+## Vertical tabs
 
 The `orientation` prop can be used to display tabs vertically, instead of horizontally.  
 The `orientation` prop is an enum that accepts either `horizontal` or `vertical` with `horizontal` being the default.
@@ -77,6 +80,7 @@ import {
   Tab,
   TabPanelsContainer,
   TabPanel,
+  TabsBorderPosition,
   TabsOrientation,
 } from 'react-magma-dom';
 
@@ -85,7 +89,9 @@ export function Example() {
     <TabsContainer>
       <Tabs
         aria-label="Sample Vertical Tabs"
+        borderPosition={TabsBorderPosition.right}
         orientation={TabsOrientation.vertical}
+        style={{ width: '280px' }}
       >
         <Tab>Main page with a longer text label</Tab>
         <Tab>FAQ</Tab>
@@ -108,7 +114,447 @@ export function Example() {
 }
 ```
 
-## Border Position
+### Tab dividers
+
+Use the `hasTabDividers` prop to display a divider between each tab in a vertical tab list. Dividers can help users distinguish individual options when the tabs contain longer labels or supporting information.
+
+This option is available only for vertical tabs and has no effect when the `orientation` is `horizontal`. The default value is `false`.
+
+```tsx
+import React from 'react';
+
+import {
+  Tab,
+  TabPanel,
+  TabPanelsContainer,
+  Tabs,
+  TabsBorderPosition,
+  TabsContainer,
+  TabsOrientation,
+} from 'react-magma-dom';
+
+export function Example() {
+  return (
+    <TabsContainer>
+      <Tabs
+        aria-label="Sample Vertical Tabs With Dividers"
+        borderPosition={TabsBorderPosition.right}
+        hasTabDividers
+        orientation={TabsOrientation.vertical}
+        style={{ width: '280px' }}
+      >
+        <Tab>Overview</Tab>
+        <Tab>Assignments</Tab>
+        <Tab>Grades</Tab>
+      </Tabs>
+
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>Overview content</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Assignments content</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Grades content</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </TabsContainer>
+  );
+}
+```
+
+## Icon options
+
+The `icon` prop can be used to display an icon inside the individual `Tab` components.
+
+### Icon only
+
+`Tab` components without children can be used to display an icon only version of the tabs. Be sure to include an `aria-label` for each tab, when using this pattern.
+
+```tsx
+import React from 'react';
+
+import {
+  TabsContainer,
+  Tabs,
+  Tab,
+  TabPanelsContainer,
+  TabPanel,
+} from 'react-magma-dom';
+import {
+  MailIcon,
+  MailOutlinedIcon,
+  AndroidIcon,
+  AndroidOutlinedIcon,
+  NotificationsIcon,
+  NotificationsOutlinedIcon,
+} from 'react-magma-icons';
+
+export function Example() {
+  const emailIcon = <MailOutlinedIcon />;
+  const activeEmailIcon = <MailIcon />;
+  const androidIcon = <AndroidOutlinedIcon />;
+  const activeAndroidIcon = <AndroidIcon />;
+  const bellIcon = <NotificationsOutlinedIcon />;
+  const activeBellIcon = <NotificationsIcon />;
+
+  return (
+    <TabsContainer>
+      <Tabs aria-label="Sample Icon Only Tabs">
+        <Tab
+          activeIcon={activeEmailIcon}
+          aria-label="Email"
+          icon={emailIcon}
+        />
+        <Tab
+          activeIcon={activeAndroidIcon}
+          aria-label="Android"
+          icon={androidIcon}
+        />
+        <Tab
+          activeIcon={activeBellIcon}
+          aria-label="Notifications"
+          icon={bellIcon}
+        />
+      </Tabs>
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>Email</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Android</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Notifications</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </TabsContainer>
+  );
+}
+```
+
+### Icon with text
+
+`Tab` components with children and `icon` prop will display both the icon and the children.
+Use `activeIcon` to provide a filled icon for the selected tab while keeping an outlined icon for unselected tabs.
+
+```tsx
+import React from 'react';
+
+import {
+  TabsContainer,
+  Tabs,
+  Tab,
+  TabPanelsContainer,
+  TabPanel,
+  TabsIconPosition,
+} from 'react-magma-dom';
+import {
+  MailIcon,
+  MailOutlinedIcon,
+  AndroidIcon,
+  AndroidOutlinedIcon,
+  NotificationsIcon,
+  NotificationsOutlinedIcon,
+} from 'react-magma-icons';
+
+export function Example() {
+  const emailIcon = <MailOutlinedIcon />;
+  const activeEmailIcon = <MailIcon />;
+  const androidIcon = <AndroidOutlinedIcon />;
+  const activeAndroidIcon = <AndroidIcon />;
+  const bellIcon = <NotificationsOutlinedIcon />;
+  const activeBellIcon = <NotificationsIcon />;
+
+  return (
+    <TabsContainer>
+      <Tabs
+        aria-label="Sample Icon With Text Tabs"
+        iconPosition={TabsIconPosition.left}
+      >
+        <Tab activeIcon={activeEmailIcon} icon={emailIcon}>
+          First item
+        </Tab>
+        <Tab activeIcon={activeAndroidIcon} icon={androidIcon}>
+          Second item
+        </Tab>
+        <Tab activeIcon={activeBellIcon} icon={bellIcon}>
+          Third item
+        </Tab>
+      </Tabs>
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>Email</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Android</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Bell</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </TabsContainer>
+  );
+}
+```
+
+### Vertical tabs with icons
+
+```tsx
+import React from 'react';
+
+import {
+  TabsContainer,
+  Tabs,
+  Tab,
+  TabPanelsContainer,
+  TabPanel,
+  TabsBorderPosition,
+  TabsOrientation,
+} from 'react-magma-dom';
+import {
+  MailIcon,
+  MailOutlinedIcon,
+  AndroidIcon,
+  AndroidOutlinedIcon,
+  NotificationsIcon,
+  NotificationsOutlinedIcon,
+} from 'react-magma-icons';
+
+export function Example() {
+  const emailIcon = <MailOutlinedIcon />;
+  const activeEmailIcon = <MailIcon />;
+  const androidIcon = <AndroidOutlinedIcon />;
+  const activeAndroidIcon = <AndroidIcon />;
+  const bellIcon = <NotificationsOutlinedIcon />;
+  const activeBellIcon = <NotificationsIcon />;
+
+  return (
+    <TabsContainer>
+      <Tabs
+        aria-label="Sample Vertical Icon Tabs"
+        borderPosition={TabsBorderPosition.right}
+        orientation={TabsOrientation.vertical}
+        style={{ width: '280px' }}
+      >
+        <Tab activeIcon={activeEmailIcon} icon={emailIcon}>
+          First item
+        </Tab>
+        <Tab activeIcon={activeAndroidIcon} icon={androidIcon}>
+          Second item
+        </Tab>
+        <Tab activeIcon={activeBellIcon} icon={bellIcon}>
+          Third item
+        </Tab>
+      </Tabs>
+
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>Email</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Android</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Bell</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </TabsContainer>
+  );
+}
+```
+
+### Icon position
+
+The `iconPosition` prop can be used to position the icon relative to the children.
+The `iconPosition` prop is an enum that accepts `left`, `top`, `right` or `bottom`.
+This prop is specified on the `Tabs` component.
+
+```tsx
+import React from 'react';
+
+import { TabsContainer, Tabs, Tab, TabsIconPosition } from 'react-magma-dom';
+import {
+  MailIcon,
+  MailOutlinedIcon,
+  AndroidIcon,
+  AndroidOutlinedIcon,
+  NotificationsIcon,
+  NotificationsOutlinedIcon,
+} from 'react-magma-icons';
+
+export function Example() {
+  const emailIcon = <MailOutlinedIcon />;
+  const activeEmailIcon = <MailIcon />;
+  const androidIcon = <AndroidOutlinedIcon />;
+  const activeAndroidIcon = <AndroidIcon />;
+  const bellIcon = <NotificationsOutlinedIcon />;
+  const activeBellIcon = <NotificationsIcon />;
+
+  return (
+    <>
+      <TabsContainer>
+        <Tabs
+          aria-label="Sample Icon Position Left Tabs"
+          iconPosition={TabsIconPosition.left}
+        >
+          <Tab activeIcon={activeEmailIcon} icon={emailIcon}>
+            First item
+          </Tab>
+          <Tab activeIcon={activeAndroidIcon} icon={androidIcon}>
+            Second item
+          </Tab>
+          <Tab activeIcon={activeBellIcon} icon={bellIcon}>
+            Third item
+          </Tab>
+        </Tabs>
+      </TabsContainer>
+      <br />
+      <br />
+      <br />
+
+      <TabsContainer>
+        <Tabs
+          aria-label="Sample Icon Position Top Tabs"
+          iconPosition={TabsIconPosition.top}
+        >
+          <Tab activeIcon={activeEmailIcon} icon={emailIcon}>
+            First item
+          </Tab>
+          <Tab activeIcon={activeAndroidIcon} icon={androidIcon}>
+            Second item
+          </Tab>
+          <Tab activeIcon={activeBellIcon} icon={bellIcon}>
+            Third item
+          </Tab>
+        </Tabs>
+      </TabsContainer>
+    </>
+  );
+}
+```
+
+### Icon position (vertical)
+
+Vertical tabs only accept `left` or `right` for the `iconPosition` prop, with `left` being default.
+This prop is specified on the `Tabs` component.
+
+```tsx
+import React from 'react';
+
+import {
+  TabsContainer,
+  Tabs,
+  Tab,
+  TabPanelsContainer,
+  TabPanel,
+  TabsBorderPosition,
+  TabsOrientation,
+  TabsIconPosition,
+} from 'react-magma-dom';
+import {
+  MailIcon,
+  MailOutlinedIcon,
+  AndroidIcon,
+  AndroidOutlinedIcon,
+  NotificationsIcon,
+  NotificationsOutlinedIcon,
+} from 'react-magma-icons';
+
+export function Example() {
+  const emailIcon = <MailOutlinedIcon />;
+  const activeEmailIcon = <MailIcon />;
+  const androidIcon = <AndroidOutlinedIcon />;
+  const activeAndroidIcon = <AndroidIcon />;
+  const bellIcon = <NotificationsOutlinedIcon />;
+  const activeBellIcon = <NotificationsIcon />;
+
+  return (
+    <TabsContainer>
+      <Tabs
+        aria-label="Sample Icon Position Right Vertical Tabs"
+        borderPosition={TabsBorderPosition.right}
+        iconPosition={TabsIconPosition.right}
+        orientation={TabsOrientation.vertical}
+        style={{ width: '280px' }}
+      >
+        <Tab activeIcon={activeEmailIcon} icon={emailIcon}>
+          First item
+        </Tab>
+        <Tab activeIcon={activeAndroidIcon} icon={androidIcon}>
+          Second item
+        </Tab>
+        <Tab activeIcon={activeBellIcon} icon={bellIcon}>
+          Third item
+        </Tab>
+      </Tabs>
+
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>Main page</div>
+        </TabPanel>
+        <TabPanel>
+          <div>FAQ</div>
+        </TabPanel>
+        <TabPanel>
+          <div>About us</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </TabsContainer>
+  );
+}
+```
+
+## Secondary labels
+
+Secondary labels provide a short line of supporting information beneath each tab's primary label. Use them when the additional context helps users understand what they will find in each section.
+
+Set `hasSecondaryLabel` on the parent `Tabs` component, then provide a `secondaryLabel` for every `Tab`. Secondary labels are an all-or-nothing option: when they are enabled, every tab should include one to maintain a consistent layout and make the options easy to compare.
+
+Keep secondary labels concise and complementary to the primary label. Avoid repeating the primary label or placing essential instructions in the secondary text.
+
+```tsx
+import React from 'react';
+
+import {
+  Tab,
+  TabPanel,
+  TabPanelsContainer,
+  Tabs,
+  TabsContainer,
+} from 'react-magma-dom';
+
+export function Example() {
+  return (
+    <TabsContainer>
+      <Tabs aria-label="Course navigation" hasSecondaryLabel>
+        <Tab secondaryLabel="Course information">Overview</Tab>
+        <Tab secondaryLabel="People enrolled">Students</Tab>
+        <Tab secondaryLabel="Course activities">Assignments</Tab>
+      </Tabs>
+
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>Overview content</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Students content</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Assignments content</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </TabsContainer>
+  );
+}
+```
+
+## Border and indicator options
+
+Tabs use a border to separate the navigation from its content and an active indicator to show which tab is selected. Use the following options to position these visual cues appropriately for horizontal and vertical tab layouts.
+
+### Horizontal tab border position
 
 By default, horizontal tabs have the indicator placed underneath the tabs. However, it is possible to display the indicator on the top edge of the tabs.
 
@@ -156,7 +602,7 @@ export function Example() {
 }
 ```
 
-## Border Position (vertical)
+### Vertical tab border position
 
 By default, vertical tabs have the indicator placed to the left.
 However, there are times you may want to place the indicator to the right of the tabs, such as when the tab menu is displayed to the left of its content.
@@ -195,6 +641,7 @@ export function Example() {
         aria-label="Sample Border Right Vertical Tabs"
         borderPosition={TabsBorderPosition.right}
         orientation={TabsOrientation.vertical}
+        style={{ width: '280px' }}
       >
         <Tab>Main page</Tab>
         <Tab>FAQ</Tab>
@@ -205,211 +652,7 @@ export function Example() {
 }
 ```
 
-## Custom Tab
-
-You can use `CustomTab` to fully customize the look and feel of your tabs, while keeping all accessibility and keyboard navigation features.
-
-```tsx
-import React from 'react';
-
-import styled from '@emotion/styled';
-import {
-  Button,
-  CustomTab,
-  TabPanel,
-  TabPanelsContainer,
-  Tabs,
-  TabsContainer,
-} from 'react-magma-dom';
-
-export function Example() {
-  const StyledTabsContainer = styled(TabsContainer)`
-    [data-testid='tabsWrapper'] {
-      overflow-x: visible;
-    }
-  `;
-
-  const StyledButton = styled(Button)`
-    margin-inline: 10px;
-  `;
-
-  const CustomButton = styled.button`
-    height: 48px;
-    padding: 0px 25px;
-    background-color: #8beafd;
-    border-radius: 100px;
-    font-weight: 900;
-    font-size: 24px;
-    line-height: 32px;
-    color: #163555;
-    border: none;
-    position: relative;
-    cursor: pointer;
-  `;
-
-  return (
-    <StyledTabsContainer>
-      <Tabs aria-label="Sample Tabs">
-        <CustomTab>
-          <StyledButton>Magma Button</StyledButton>
-        </CustomTab>
-        <CustomTab>
-          <CustomButton>FAQ</CustomButton>
-        </CustomTab>
-      </Tabs>
-      <TabPanelsContainer>
-        <TabPanel>
-          <div>Magma Button Content</div>
-        </TabPanel>
-        <TabPanel>
-          <div>FAQ Content</div>
-        </TabPanel>
-      </TabPanelsContainer>
-    </StyledTabsContainer>
-  );
-}
-```
-
-## Custom Tab Wrappers
-
-`Tabs` expects its children to be of type `Tab`, be an element in which its lowest child is of type `Tab`, or a custom component
-that returns a `Tab`.
-
-For a custom component you'll receive a `tabsProps` prop that you must spread in to the `Tab` component in your renderer.
-
-```tsx
-import React from 'react';
-
-import {
-  TabsContainer,
-  Tabs,
-  Tab,
-  TabPanelsContainer,
-  TabPanel,
-} from 'react-magma-dom';
-
-export function Example() {
-  const OptionalTab = ({ toggle, tabProps }) => {
-    return toggle ? <Tab {...tabProps}>Hello There</Tab> : null;
-  };
-
-  return (
-    <TabsContainer activeIndex={0}>
-      <Tabs aria-label="Sample Custom Wrappers Tabs">
-        <Tab>Main page</Tab>
-        <OptionalTab toggle />
-        <div>
-          <Tab>FAQ</Tab>
-        </div>
-      </Tabs>
-
-      <TabPanelsContainer>
-        <TabPanel>
-          <div>Main page</div>
-        </TabPanel>
-        <TabPanel>
-          <div>Optional</div>
-        </TabPanel>
-        <TabPanel>
-          <div>FAQ</div>
-        </TabPanel>
-      </TabPanelsContainer>
-    </TabsContainer>
-  );
-}
-```
-
-## Custom Tabs Logic
-
-This is a simple example of Tab Components with custom switching logic
-
-```tsx
-import React from 'react';
-
-import {
-  TabsContainer,
-  Tabs,
-  Tab,
-  TabPanelsContainer,
-  TabPanel,
-} from 'react-magma-dom';
-
-export function Example() {
-  const [activeIndex, setActiveIndex] = React.useState(0);
-
-  function handleChange(index) {
-    setActiveIndex(index);
-  }
-
-  return (
-    <TabsContainer activeIndex={activeIndex}>
-      <Tabs aria-label="Sample Custom Logic Tabs" onChange={handleChange}>
-        <Tab>First item</Tab>
-        <Tab>Second item</Tab>
-        <Tab>Third item</Tab>
-      </Tabs>
-
-      <TabPanelsContainer>
-        <TabPanel>
-          <div>First item</div>
-        </TabPanel>
-        <TabPanel>
-          <div>Second item</div>
-        </TabPanel>
-        <TabPanel>
-          <div>Third item</div>
-        </TabPanel>
-      </TabPanelsContainer>
-    </TabsContainer>
-  );
-}
-```
-
-## Custom Tab OnClick
-
-Custom logic can also be added to an individual `Tab`, by using the `onClick` prop.
-
-```tsx
-import React from 'react';
-
-import {
-  TabsContainer,
-  Tabs,
-  Tab,
-  TabPanelsContainer,
-  TabPanel,
-} from 'react-magma-dom';
-
-export function Example() {
-  function customOnClick(index) {
-    console.log('Custom OnClick');
-  }
-
-  return (
-    <TabsContainer activeIndex={1}>
-      <Tabs aria-label="Sample Custom Tab OnClick">
-        <Tab onClick={customOnClick}>Main page</Tab>
-        <Tab>FAQ</Tab>
-        <Tab>About us</Tab>
-      </Tabs>
-
-      <TabPanelsContainer>
-        <TabPanel>
-          <div>Main page</div>
-        </TabPanel>
-        <TabPanel>
-          <div>FAQ</div>
-        </TabPanel>
-        <TabPanel>
-          <div>About us</div>
-        </TabPanel>
-      </TabPanelsContainer>
-    </TabsContainer>
-  );
-}
-```
-
-## Disabled Tabs
+## Disabled tabs
 
 If a `Tab` is `disabled` using the `disabled` prop, it will not be actionable. It will still appear in the menu, but will be styled to appear greyed out.
 
@@ -492,11 +735,11 @@ export function Example() {
 }
 ```
 
-## Text Transform
+## Text transform
 
 #### For all Tabs
 
-Options for the `textTransform` prop for tabs include `uppercase` and `none`, with `uppercase` (all caps) being the default value.
+Options for the `textTransform` prop for tabs include `none` and `uppercase`, with `none` being the default value.
 This sets the CSS `text-transform` property.
 
 ```tsx
@@ -540,8 +783,7 @@ export function Example() {
   return (
     <TabsContainer>
       <Tabs>
-        <Tab>All caps (default)</Tab>
-        <Tab textTransform={TabsTextTransform.none}>No Text Transform</Tab>
+        <Tab>No Text Transform</Tab>
         <Tab textTransform={TabsTextTransform.uppercase}>
           Uppercase transform
         </Tab>
@@ -551,11 +793,11 @@ export function Example() {
 }
 ```
 
-## Full Width
+## Full width
 
-The `isFullWidth` prop is an optional boolean that will cause the tabs to take up the full width of their container. The `isFullWidth` prop is specified on the `Tabs` component.
+The `isFullWidth` prop distributes the tabs evenly across the full width of their container. Use full-width tabs when equal-width options create a clearer, more balanced layout than tabs sized to their content—not simply to fill available space.
 
-Full width tabs work best when inside a smaller container. This example uses the `useMediaQuery` hook to set this prop only on devices with smaller browser widths.
+Full-width tabs are responsive by default. When the container becomes too narrow to fit the content of every tab, all tabs automatically switch to their natural content width and horizontal scrolling is enabled.
 
 ```tsx
 import React from 'react';
@@ -566,19 +808,13 @@ import {
   Tab,
   TabPanelsContainer,
   TabPanel,
-  useMediaQuery,
-  magma,
 } from 'react-magma-dom';
 
 export function Example() {
-  const isSmallerScreen = useMediaQuery(
-    `(max-width:${magma.breakpoints.large}px)`
-  );
-
   return (
     <TabsContainer>
-      <Tabs aria-label="Sample Full Width Tabs" isFullWidth={isSmallerScreen}>
-        <Tab>Main Page with a longer text label</Tab>
+      <Tabs aria-label="Sample Full Width Tabs" isFullWidth>
+        <Tab>Main Page</Tab>
         <Tab>FAQ</Tab>
         <Tab>About Us</Tab>
       </Tabs>
@@ -598,7 +834,11 @@ export function Example() {
 }
 ```
 
-## Scrollable Tabs
+## Tab scrolling
+
+Tabs can provide scrolling controls when the available space cannot display every option at once. Use the horizontal or vertical scrolling patterns to keep tab labels readable within constrained containers. The following sections also document the legacy ScrollSpy pattern, which follows the visible content as the page scrolls.
+
+### Scrollable horizontal tabs
 
 ```tsx
 import React from 'react';
@@ -616,7 +856,7 @@ export function Example() {
     <div>
       <TabsContainer>
         <Tabs aria-label="Sample Scrollable Tabs">
-          <Tab>First item with a longer text label</Tab>
+          <Tab>First item</Tab>
           <Tab>Second item</Tab>
           <Tab>Third item</Tab>
           <Tab>Fourth item</Tab>
@@ -658,7 +898,7 @@ export function Example() {
 }
 ```
 
-## Scrollable Vertical Tabs
+### Scrollable vertical tabs
 
 ```tsx
 import React from 'react';
@@ -669,6 +909,7 @@ import {
   Tab,
   TabPanelsContainer,
   TabPanel,
+  TabsBorderPosition,
   TabsOrientation,
 } from 'react-magma-dom';
 
@@ -677,7 +918,9 @@ export function Example() {
     <TabsContainer style={{ height: '200px', overflow: 'hidden' }}>
       <Tabs
         aria-label="Sample Scrollable Vertical Tabs"
+        borderPosition={TabsBorderPosition.right}
         orientation={TabsOrientation.vertical}
+        style={{ width: '280px' }}
       >
         <Tab>First item</Tab>
         <Tab>Second item</Tab>
@@ -712,7 +955,7 @@ export function Example() {
 }
 ```
 
-## ScrollSpy Tabs
+### ScrollSpy tabs
 
 <Alert variant="warning">
   <strong>Deprecated.</strong> <code>&lt;TabsScrollSpyContainer&gt;</code> and{' '}
@@ -853,288 +1096,13 @@ export function Example() {
 }
 ```
 
-## Icon
-
-The `icon` prop can be used to display an icon inside the individual `Tab` components.
-
-### Icon Only
-
-`Tab` components without children can be used to display an icon only version of the tabs. Be sure to include an `aria-label` for each tab, when using this pattern.
-
-```tsx
-import React from 'react';
-
-import {
-  TabsContainer,
-  Tabs,
-  Tab,
-  TabPanelsContainer,
-  TabPanel,
-} from 'react-magma-dom';
-import {
-  MailOutlinedIcon,
-  AndroidOutlinedIcon,
-  NotificationsOutlinedIcon,
-} from 'react-magma-icons';
-
-export function Example() {
-  const emailIcon = <MailOutlinedIcon />;
-  const androidIcon = <AndroidOutlinedIcon />;
-  const bellIcon = <NotificationsOutlinedIcon />;
-
-  return (
-    <TabsContainer>
-      <Tabs aria-label="Sample Icon Only Tabs">
-        <Tab aria-label="Email" icon={emailIcon} />
-        <Tab aria-label="Android" icon={androidIcon} />
-        <Tab aria-label="Notifications" icon={bellIcon} />
-      </Tabs>
-      <TabPanelsContainer>
-        <TabPanel>
-          <div>Email</div>
-        </TabPanel>
-        <TabPanel>
-          <div>Android</div>
-        </TabPanel>
-        <TabPanel>
-          <div>Notifications</div>
-        </TabPanel>
-      </TabPanelsContainer>
-    </TabsContainer>
-  );
-}
-```
-
-### Icon With Text
-
-`Tab` components with children and `icon` prop will display both the icon and the children.
-By default, the icons appear above the children.
-
-```tsx
-import React from 'react';
-
-import {
-  TabsContainer,
-  Tabs,
-  Tab,
-  TabPanelsContainer,
-  TabPanel,
-} from 'react-magma-dom';
-import {
-  MailOutlinedIcon,
-  AndroidOutlinedIcon,
-  NotificationsOutlinedIcon,
-} from 'react-magma-icons';
-
-export function Example() {
-  const emailIcon = <MailOutlinedIcon />;
-  const androidIcon = <AndroidOutlinedIcon />;
-  const bellIcon = <NotificationsOutlinedIcon />;
-
-  return (
-    <TabsContainer>
-      <Tabs aria-label="Sample Icon With Text Tabs">
-        <Tab icon={emailIcon}>First item with a longer text label</Tab>
-        <Tab icon={androidIcon}>Second item</Tab>
-        <Tab icon={bellIcon}>Third item</Tab>
-      </Tabs>
-      <TabPanelsContainer>
-        <TabPanel>
-          <div>Email</div>
-        </TabPanel>
-        <TabPanel>
-          <div>Android</div>
-        </TabPanel>
-        <TabPanel>
-          <div>Bell</div>
-        </TabPanel>
-      </TabPanelsContainer>
-    </TabsContainer>
-  );
-}
-```
-
-### Vertical Tabs with Icons
-
-```tsx
-import React from 'react';
-
-import {
-  TabsContainer,
-  Tabs,
-  Tab,
-  TabPanelsContainer,
-  TabPanel,
-  TabsOrientation,
-} from 'react-magma-dom';
-import {
-  MailOutlinedIcon,
-  AndroidOutlinedIcon,
-  NotificationsOutlinedIcon,
-} from 'react-magma-icons';
-
-export function Example() {
-  const emailIcon = <MailOutlinedIcon />;
-  const androidIcon = <AndroidOutlinedIcon />;
-  const bellIcon = <NotificationsOutlinedIcon />;
-
-  return (
-    <TabsContainer>
-      <Tabs
-        aria-label="Sample Vertical Icon Tabs"
-        orientation={TabsOrientation.vertical}
-      >
-        <Tab icon={emailIcon}>First item with a longer text label</Tab>
-        <Tab icon={androidIcon}>Second item</Tab>
-        <Tab icon={bellIcon}>Third item</Tab>
-      </Tabs>
-
-      <TabPanelsContainer>
-        <TabPanel>
-          <div>Email</div>
-        </TabPanel>
-        <TabPanel>
-          <div>Android</div>
-        </TabPanel>
-        <TabPanel>
-          <div>Bell</div>
-        </TabPanel>
-      </TabPanelsContainer>
-    </TabsContainer>
-  );
-}
-```
-
-### Icon Position
-
-The `iconPosition` prop can be used to position the icon relative to the children.  
-The `iconPosition` prop is an enum that accepts `left`, `top`, `right` or `bottom` with `top` being the default for horizontal tabs.
-This prop is specified on the `Tabs` component.
-
-```tsx
-import React from 'react';
-
-import { TabsContainer, Tabs, Tab, TabsIconPosition } from 'react-magma-dom';
-import {
-  MailOutlinedIcon,
-  AndroidOutlinedIcon,
-  NotificationsOutlinedIcon,
-} from 'react-magma-icons';
-
-export function Example() {
-  const emailIcon = <MailOutlinedIcon />;
-  const androidIcon = <AndroidOutlinedIcon />;
-  const bellIcon = <NotificationsOutlinedIcon />;
-
-  return (
-    <>
-      <TabsContainer>
-        <Tabs
-          aria-label="Sample Icon Position Left Tabs"
-          iconPosition={TabsIconPosition.left}
-        >
-          <Tab icon={emailIcon}>First item with a longer text label</Tab>
-          <Tab icon={androidIcon}>Second item</Tab>
-          <Tab icon={bellIcon}>Third item</Tab>
-        </Tabs>
-      </TabsContainer>
-      <br />
-      <br />
-      <br />
-
-      <TabsContainer>
-        <Tabs
-          aria-label="Sample Icon Position Bottom Tabs"
-          iconPosition={TabsIconPosition.bottom}
-        >
-          <Tab icon={emailIcon}>First item with a longer text label</Tab>
-          <Tab icon={androidIcon}>Second item</Tab>
-          <Tab icon={bellIcon}>Third item</Tab>
-        </Tabs>
-      </TabsContainer>
-
-      <br />
-      <br />
-      <br />
-
-      <TabsContainer>
-        <Tabs
-          aria-label="Sample Icon Position Right Tabs"
-          iconPosition={TabsIconPosition.right}
-        >
-          <Tab icon={emailIcon}>First item with a longer text label</Tab>
-          <Tab icon={androidIcon}>Second item</Tab>
-          <Tab icon={bellIcon}>Third item</Tab>
-        </Tabs>
-      </TabsContainer>
-    </>
-  );
-}
-```
-
-### Icon Position (vertical)
-
-Vertical tabs only accept `left` or `right` for the `iconPosition` prop, with `left` being default.
-This prop is specified on the `Tabs` component.
-
-```tsx
-import React from 'react';
-
-import {
-  TabsContainer,
-  Tabs,
-  Tab,
-  TabPanelsContainer,
-  TabPanel,
-  TabsOrientation,
-  TabsIconPosition,
-} from 'react-magma-dom';
-import {
-  MailOutlinedIcon,
-  AndroidOutlinedIcon,
-  NotificationsOutlinedIcon,
-} from 'react-magma-icons';
-
-export function Example() {
-  const emailIcon = <MailOutlinedIcon />;
-  const androidIcon = <AndroidOutlinedIcon />;
-  const bellIcon = <NotificationsOutlinedIcon />;
-
-  return (
-    <TabsContainer>
-      <Tabs
-        aria-label="Sample Icon Position Right Vertical Tabs"
-        iconPosition={TabsIconPosition.right}
-        orientation={TabsOrientation.vertical}
-      >
-        <Tab icon={emailIcon}>First item</Tab>
-        <Tab icon={androidIcon}>Second item</Tab>
-        <Tab icon={bellIcon}>Third item</Tab>
-      </Tabs>
-
-      <TabPanelsContainer>
-        <TabPanel>
-          <div>Main page</div>
-        </TabPanel>
-        <TabPanel>
-          <div>FAQ</div>
-        </TabPanel>
-        <TabPanel>
-          <div>About us</div>
-        </TabPanel>
-      </TabPanelsContainer>
-    </TabsContainer>
-  );
-}
-```
-
 ## Inverse
 
 The `isInverse` property is an optional boolean, that reverses the colors so that the tabs can better appear on a dark background.
 The default value is false. It can be applied just to the `Tabs` (just the navigation), or to the `TabsContainer` (navigation plus panel content).
 It can also be applied to the `TabPanelsContainer` or the individual `TabPanel`.
 
-### With Neutral Background
+### With neutral background
 
 ```tsx
 import React from 'react';
@@ -1178,7 +1146,77 @@ export function Example() {
 }
 ```
 
-### With Dark Grey Background
+## Custom tab
+
+You can use `CustomTab` to fully customize the look and feel of your tabs, while keeping all accessibility and keyboard navigation features.
+
+```tsx
+import React from 'react';
+
+import styled from '@emotion/styled';
+import {
+  Button,
+  CustomTab,
+  TabPanel,
+  TabPanelsContainer,
+  Tabs,
+  TabsContainer,
+} from 'react-magma-dom';
+
+export function Example() {
+  const StyledTabsContainer = styled(TabsContainer)`
+    [data-testid='tabsWrapper'] {
+      overflow-x: visible;
+    }
+  `;
+
+  const StyledButton = styled(Button)`
+    margin-inline: 10px;
+  `;
+
+  const CustomButton = styled.button`
+    height: 48px;
+    padding: 0px 25px;
+    background-color: #8beafd;
+    border-radius: 100px;
+    font-weight: 900;
+    font-size: 24px;
+    line-height: 32px;
+    color: #163555;
+    border: none;
+    position: relative;
+    cursor: pointer;
+  `;
+
+  return (
+    <StyledTabsContainer>
+      <Tabs aria-label="Sample Tabs">
+        <CustomTab>
+          <StyledButton>Magma Button</StyledButton>
+        </CustomTab>
+        <CustomTab>
+          <CustomButton>FAQ</CustomButton>
+        </CustomTab>
+      </Tabs>
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>Magma Button Content</div>
+        </TabPanel>
+        <TabPanel>
+          <div>FAQ Content</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </StyledTabsContainer>
+  );
+}
+```
+
+### Custom tab wrappers
+
+`Tabs` expects its children to be of type `Tab`, be an element in which its lowest child is of type `Tab`, or a custom component
+that returns a `Tab`.
+
+For a custom component you'll receive a `tabsProps` prop that you must spread in to the `Tab` component in your renderer.
 
 ```tsx
 import React from 'react';
@@ -1187,41 +1225,133 @@ import {
   TabsContainer,
   Tabs,
   Tab,
-  Card,
-  CardBody,
-  magma,
+  TabPanelsContainer,
+  TabPanel,
 } from 'react-magma-dom';
 
 export function Example() {
+  const OptionalTab = ({ toggle, tabProps }) => {
+    return toggle ? <Tab {...tabProps}>Hello There</Tab> : null;
+  };
+
   return (
-    <Card style={{ background: magma.colors.neutral800 }}>
-      <CardBody>
-        <TabsContainer>
-          <Tabs
-            aria-label="Sample Inverse Colors On Dark Background Tabs"
-            isInverse
-            backgroundColor={magma.colors.neutral800}
-          >
-            <Tab>First item</Tab>
-            <Tab>Second item</Tab>
-            <Tab>Third item</Tab>
-          </Tabs>
-        </TabsContainer>
-      </CardBody>
-    </Card>
+    <TabsContainer activeIndex={0}>
+      <Tabs aria-label="Sample Custom Wrappers Tabs">
+        <Tab>Main page</Tab>
+        <OptionalTab toggle />
+        <div>
+          <Tab>FAQ</Tab>
+        </div>
+      </Tabs>
+
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>Main page</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Optional</div>
+        </TabPanel>
+        <TabPanel>
+          <div>FAQ</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </TabsContainer>
   );
 }
 ```
 
-## Tabs Container Props
+### Custom tabs logic
 
-**This component uses `forwardRef`. The ref is applied to the outer `div` element.**
+This is a simple example of Tab Components with custom switching logic
 
-All of the [global HTML attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes) can be provided as props and will be applied to the `div` element that that wraps the tabs and tab panels.
+```tsx
+import React from 'react';
 
-<TabsContainerProps />
+import {
+  TabsContainer,
+  Tabs,
+  Tab,
+  TabPanelsContainer,
+  TabPanel,
+} from 'react-magma-dom';
 
-## Tabs Props
+export function Example() {
+  const [activeIndex, setActiveIndex] = React.useState(0);
+
+  function handleChange(index) {
+    setActiveIndex(index);
+  }
+
+  return (
+    <TabsContainer activeIndex={activeIndex}>
+      <Tabs aria-label="Sample Custom Logic Tabs" onChange={handleChange}>
+        <Tab>First item</Tab>
+        <Tab>Second item</Tab>
+        <Tab>Third item</Tab>
+      </Tabs>
+
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>First item</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Second item</div>
+        </TabPanel>
+        <TabPanel>
+          <div>Third item</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </TabsContainer>
+  );
+}
+```
+
+### Custom tab onClick
+
+Custom logic can also be added to an individual `Tab`, by using the `onClick` prop.
+
+```tsx
+import React from 'react';
+
+import {
+  TabsContainer,
+  Tabs,
+  Tab,
+  TabPanelsContainer,
+  TabPanel,
+} from 'react-magma-dom';
+
+export function Example() {
+  function customOnClick(index) {
+    console.log('Custom OnClick');
+  }
+
+  return (
+    <TabsContainer activeIndex={1}>
+      <Tabs aria-label="Sample Custom Tab OnClick">
+        <Tab onClick={customOnClick}>Main page</Tab>
+        <Tab>FAQ</Tab>
+        <Tab>About us</Tab>
+      </Tabs>
+
+      <TabPanelsContainer>
+        <TabPanel>
+          <div>Main page</div>
+        </TabPanel>
+        <TabPanel>
+          <div>FAQ</div>
+        </TabPanel>
+        <TabPanel>
+          <div>About us</div>
+        </TabPanel>
+      </TabPanelsContainer>
+    </TabsContainer>
+  );
+}
+```
+
+
+## Tabs props
 
 **This component uses `forwardRef`. The ref is applied to the outer `div` element.**
 
@@ -1229,7 +1359,15 @@ All of the [global HTML attributes](https://developer.mozilla.org/en-US/docs/Web
 
 <TabsProps />
 
-## Tab Props
+### TabsContainer props
+
+**This component uses `forwardRef`. The ref is applied to the outer `div` element.**
+
+All of the [global HTML attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes) can be provided as props and will be applied to the `div` element that that wraps the tabs and tab panels.
+
+<TabsContainerProps />
+
+### Tab props
 
 **This component uses `forwardRef`. The ref is applied to the `button` element.**
 
@@ -1237,7 +1375,7 @@ All of the [standard button attributes](https://developer.mozilla.org/en-US/docs
 
 <TabProps />
 
-## TabPanelsContainer Props
+### TabPanelsContainer props
 
 **This component uses `forwardRef`. The ref is applied to the outer `div` element.**
 
@@ -1245,7 +1383,7 @@ All of the [global HTML attributes](https://developer.mozilla.org/en-US/docs/Web
 
 <TabPanelContainerProps />
 
-## TabPanel Props
+### TabPanel props
 
 **This component uses `forwardRef`. The ref is applied to the outer `div` element.**
 
@@ -1253,7 +1391,7 @@ All of the [global HTML attributes](https://developer.mozilla.org/en-US/docs/Web
 
 <TabPanelProps />
 
-## TabsScrollSpyContainer Props
+### TabsScrollSpyContainer props
 
 **Deprecated.** Planned for removal in an upcoming release due to accessibility limitations. Avoid using this component in new code. See [ScrollSpy Tabs](#scrollspy_tabs) for migration guidance.
 
@@ -1263,7 +1401,7 @@ All of the [global HTML attributes](https://developer.mozilla.org/en-US/docs/Web
 
 <TabsScrollSpyContainerProps />
 
-## TabScrollSpyPanel Props
+### TabScrollSpyPanel props
 
 **Deprecated.** Planned for removal in an upcoming release due to accessibility limitations. Avoid using this component in new code. See [ScrollSpy Tabs](#scrollspy_tabs) for migration guidance.
 

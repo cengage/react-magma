@@ -171,9 +171,10 @@ describe('NavTabs', () => {
       </NavTabs>
     );
     expect(container.querySelector('svg')).toBeInTheDocument();
-    expect(container.querySelector('span')).toHaveStyleRule(
-      'margin',
-      `0 0 ${magma.spaceScale.spacing02}`
+    expect(container.querySelector('span')).toHaveStyleRule('margin', '0');
+    expect(getByTestId(testId)).toHaveStyleRule(
+      'gap',
+      magma.spaceScale.spacing02
     );
     expect(getByTestId(testId)).toHaveStyleRule('flex-direction', 'column');
     expect(getByTestId(testId)).toHaveStyleRule('align-items', 'center');
@@ -188,7 +189,7 @@ describe('NavTabs', () => {
 
     expect(container.querySelector('span')).toHaveStyleRule(
       'margin',
-      `0 ${magma.spaceScale.spacing03} 0 0`
+      `0 ${magma.spaceScale.spacing04} 0 0`
     );
     expect(getByTestId(testId)).not.toHaveStyleRule('flex-direction', 'column');
   });
@@ -207,7 +208,7 @@ describe('NavTabs', () => {
 
     expect(container.querySelector('span')).toHaveStyleRule(
       'margin',
-      `0 ${magma.spaceScale.spacing03} 0 0`
+      `0 ${magma.spaceScale.spacing04} 0 0`
     );
     expect(getByTestId(testId)).not.toHaveStyleRule('flex-direction', 'column');
   });
@@ -223,9 +224,10 @@ describe('NavTabs', () => {
         </NavTab>
       </NavTabs>
     );
-    expect(container.querySelector('span')).toHaveStyleRule(
-      'margin',
-      `${magma.spaceScale.spacing02} 0 0`
+    expect(container.querySelector('span')).toHaveStyleRule('margin', '0');
+    expect(getByTestId(testId)).toHaveStyleRule(
+      'gap',
+      magma.spaceScale.spacing02
     );
     expect(getByTestId(testId)).toHaveStyleRule(
       'flex-direction',
@@ -247,7 +249,7 @@ describe('NavTabs', () => {
 
     expect(container.querySelector('span')).toHaveStyleRule(
       'margin',
-      `0 0 0 ${magma.spaceScale.spacing03}`
+      `0 0 0 ${magma.spaceScale.spacing04}`
     );
     expect(getByTestId(testId)).toHaveStyleRule(
       'flex-direction',

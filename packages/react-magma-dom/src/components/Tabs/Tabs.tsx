@@ -1,12 +1,13 @@
 import React from 'react';
 
 import isPropValid from '@emotion/is-prop-valid';
+import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 
 import { TabsOrientation, TabsTextTransform } from './shared';
 import { TabsContainerContext } from './TabsContainer';
 import { ButtonNext, ButtonPrev } from './TabsScrollButtons';
-import { useTabsMeta, useScrollTabFocus } from './utils';
+import { tabsFitFullWidth, useTabsMeta, useScrollTabFocus } from './utils';
 import { useDescendants } from '../../hooks/useDescendants';
 import { I18nContext } from '../../i18n';
 import { ThemeInterface } from '../../theme/magma';
@@ -72,6 +73,17 @@ export interface TabsProps
    */
   hasBorder?: boolean;
   /**
+   * If true, displays a divider between each tab in a vertical tab list.
+   * This option has no effect on horizontal tabs.
+   * @default false
+   */
+  hasTabDividers?: boolean;
+  /**
+   * If true, every tab can display a secondary label below its primary label.
+   * @default false
+   */
+  hasSecondaryLabel?: boolean;
+  /**
    * If true, the components takes the full width of the screen
    */
   isFullWidth?: boolean;
@@ -103,6 +115,7 @@ interface TabsContextInterface {
     event?: React.MouseEvent<HTMLButtonElement, MouseEvent>
   ) => void;
   iconPosition?: TabsIconPosition;
+  hasSecondaryLabel?: boolean;
   isInverse?: boolean;
   isFullWidth?: boolean;
   orientation?: TabsOrientation;
@@ -117,6 +130,7 @@ export const TabsContext = React.createContext<TabsContextInterface>({
   borderPosition: TabsBorderPosition.bottom,
   changeHandler: () => {},
   iconPosition: TabsIconPosition.left,
+  hasSecondaryLabel: false,
   isInverse: false,
   isFullWidth: false,
   orientation: TabsOrientation.horizontal,
@@ -239,14 +253,20 @@ export const StyledTabsWrapper = styled('div', {
 export const StyledTabs = styled('ul', { shouldForwardProp: isPropValid })<{
   alignment?: TabsAlignment;
   borderPosition?: TabsBorderPosition;
+  dividerColor?: string;
   hasBorder?: boolean;
+  hasTabDividers?: boolean;
+  isInverse?: boolean;
   orientation: TabsOrientation;
 }>`
   align-items: center;
   display: flex;
   flex-direction: ${props =>
     props.orientation === 'vertical' ? 'column' : 'row'};
-  gap: ${props => (props.orientation === 'vertical' ? '1px' : '8px')};
+  gap: ${props =>
+    props.orientation === TabsOrientation.vertical && props.hasTabDividers
+      ? '0'
+      : '1px'};
   justify-content: ${props =>
     props.alignment === 'center'
       ? 'center'
@@ -256,7 +276,16 @@ export const StyledTabs = styled('ul', { shouldForwardProp: isPropValid })<{
   margin: 0;
   padding: 0;
   transform: ${props => getTabsBorderTransform(props)};
-  width: ${props => (props.orientation === 'vertical' ? 'auto' : '100%')};
+  width: 100%;
+
+  ${props =>
+    props.orientation === TabsOrientation.vertical &&
+    props.hasTabDividers &&
+    css`
+      > li:not(:last-of-type) {
+        border-bottom: 1px solid ${props.dividerColor};
+      }
+    `}
 `;
 
 export const Tabs = React.forwardRef<HTMLDivElement, TabsProps & Orientation>(
@@ -267,6 +296,8 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps & Orientation>(
       borderPosition,
       children,
       hasBorder = true,
+      hasSecondaryLabel = false,
+      hasTabDividers = false,
       isFullWidth,
       orientation,
       onChange,
@@ -303,6 +334,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps & Orientation>(
       handleEndScrollClick,
       handleTabsScroll,
       scroll,
+      updateScrollButtonState,
     } = tabsHandleMethods;
     const { prevButtonRef, nextButtonRef, tabsWrapperRef } = tabsRefs;
 
@@ -312,9 +344,147 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps & Orientation>(
     const [buttonRefArray, registerTabButton] = useDescendants();
 
     const childrenWrapperRef = React.useRef<HTMLUListElement>();
+    const [tabsFitContainer, setTabsFitContainer] = React.useState(true);
     const [scrollAnnouncement, setScrollAnnouncement] = React.useState('');
     const [panelAnnouncement, setPanelAnnouncement] = React.useState('');
     const isInitialMount = React.useRef(true);
+
+    React.useLayoutEffect(() => {
+      if (!isFullWidth || vertical) {
+        setTabsFitContainer(true);
+
+        return;
+      }
+
+      const wrapper = tabsWrapperRef.current;
+      const tabList = childrenWrapperRef.current;
+
+      if (!wrapper || !tabList) {
+        return;
+      }
+
+      let animationFrame: number;
+      let isCancelled = false;
+
+      const measureTabs = () => {
+        if (isCancelled || wrapper.clientWidth === 0) {
+          return;
+        }
+
+        const tabs = Array.from(
+          tabList.querySelectorAll<HTMLElement>('[role="tab"]')
+        );
+
+        if (!tabs.length) {
+          return;
+        }
+
+        const measurementContainer = document.createElement('div');
+
+        Object.assign(measurementContainer.style, {
+          left: '-10000px',
+          pointerEvents: 'none',
+          position: 'fixed',
+          top: '-10000px',
+          visibility: 'hidden',
+          width: 'max-content',
+        });
+        measurementContainer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(measurementContainer);
+
+        const tabWidths = tabs.map(tab => {
+          const clone = tab.cloneNode(true) as HTMLElement;
+
+          clone.removeAttribute('id');
+          clone.querySelectorAll('[id]').forEach(element => {
+            element.removeAttribute('id');
+          });
+          Object.assign(clone.style, {
+            flex: 'none',
+            fontWeight: isInverse ? '600' : '700',
+            maxWidth: 'none',
+            minWidth: '0',
+            whiteSpace: 'nowrap',
+            width: 'max-content',
+          });
+          measurementContainer.appendChild(clone);
+
+          return clone.getBoundingClientRect().width;
+        });
+
+        measurementContainer.remove();
+
+        const tabListStyles = window.getComputedStyle(tabList);
+        const gap = Number.parseFloat(
+          tabListStyles.columnGap || tabListStyles.gap || '0'
+        );
+        const nextTabsFitContainer = tabsFitFullWidth(
+          wrapper.clientWidth,
+          tabWidths,
+          Number.isNaN(gap) ? 0 : gap
+        );
+
+        setTabsFitContainer(currentValue =>
+          currentValue === nextTabsFitContainer
+            ? currentValue
+            : nextTabsFitContainer
+        );
+      };
+
+      const scheduleMeasurement = () => {
+        window.cancelAnimationFrame(animationFrame);
+        animationFrame = window.requestAnimationFrame(measureTabs);
+      };
+
+      measureTabs();
+      window.addEventListener('resize', scheduleMeasurement);
+
+      let resizeObserver: {
+        disconnect: () => void;
+        observe: (target: Element) => void;
+      };
+
+      const ResizeObserverConstructor = (window as any).ResizeObserver;
+
+      if (ResizeObserverConstructor) {
+        resizeObserver = new ResizeObserverConstructor(scheduleMeasurement);
+        resizeObserver.observe(wrapper);
+      }
+
+      (document as any).fonts?.ready.then(scheduleMeasurement);
+
+      return () => {
+        isCancelled = true;
+        window.cancelAnimationFrame(animationFrame);
+        window.removeEventListener('resize', scheduleMeasurement);
+        resizeObserver?.disconnect();
+      };
+    }, [
+      activeTabIndex,
+      children,
+      hasSecondaryLabel,
+      iconPosition,
+      isFullWidth,
+      isInverse,
+      textTransform,
+      vertical,
+    ]);
+
+    const effectiveIsFullWidth =
+      Boolean(isFullWidth) && (vertical || tabsFitContainer);
+
+    React.useLayoutEffect(() => {
+      updateScrollButtonState();
+
+      // Switching out of full-width changes the tab list's scroll width after
+      // the context update reaches each Tab. Check again on the next frame so
+      // the scroll controls appear immediately at the responsive breakpoint.
+      const animationFrame = window.requestAnimationFrame(
+        updateScrollButtonState
+      );
+
+      return () => window.cancelAnimationFrame(animationFrame);
+    }, [effectiveIsFullWidth, updateScrollButtonState]);
 
     function getTabsMeta() {
       const tabsNode = tabsWrapperRef.current;
@@ -596,6 +766,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps & Orientation>(
       >
         <ButtonPrev
           backgroundColor={background}
+          borderPosition={borderPosition}
           buttonVisible={displayScroll.start}
           isInverse={isInverse}
           onClick={handlePrevScrollWithAnnouncement}
@@ -616,7 +787,12 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps & Orientation>(
             aria-label={ariaLabel}
             aria-orientation={orientation || TabsOrientation.horizontal}
             borderPosition={borderPosition}
+            dividerColor={
+              isInverse ? theme.colors.neutral800 : theme.colors.neutral200
+            }
             hasBorder={hasBorder}
+            hasTabDividers={hasTabDividers}
+            isInverse={isInverse}
             onKeyDown={handleKeyDown}
             orientation={orientation}
             ref={childrenWrapperRef}
@@ -627,9 +803,10 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps & Orientation>(
                 borderPosition,
                 buttonRefArray,
                 changeHandler,
+                hasSecondaryLabel,
                 iconPosition,
                 isInverse,
-                isFullWidth,
+                isFullWidth: effectiveIsFullWidth,
                 orientation,
                 textTransform: textTransform || TabsTextTransform.none,
                 registerTabButton,
@@ -641,6 +818,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps & Orientation>(
         </StyledTabsWrapper>
         <ButtonNext
           backgroundColor={background}
+          borderPosition={borderPosition}
           buttonVisible={displayScroll.end}
           isInverse={isInverse}
           onClick={handleNextScrollWithAnnouncement}
