@@ -84,6 +84,24 @@ export interface I18nInterface {
     characterOver: string;
     charactersOver: string;
   };
+  checkboxSelect?: {
+    allFilteredItemsDeselectedAnnounce?: string;
+    allFilteredItemsSelectedAnnounce?: string;
+    allItemsDeselectedAnnounce?: string;
+    allItemsSelectedAnnounce?: string;
+    allSelected?: string;
+    applyButtonLabel?: string;
+    cancelButtonLabel?: string;
+    clearAllButtonAriaLabel?: string;
+    filterPlaceholder?: string;
+    itemDeselectedAnnounce?: string;
+    itemSelectedAnnounce?: string;
+    noOptions?: string;
+    placeholder: string;
+    selectAllFilteredLabel?: string;
+    selectAllLabel?: string;
+    selectedCount?: string;
+  };
   charts: {
     line: {
       chartTabLabel: string;

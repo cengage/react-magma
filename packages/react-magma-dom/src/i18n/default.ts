@@ -80,6 +80,28 @@ export const defaultI18n: I18nInterface = {
     characterOver: 'character over limit',
     charactersOver: 'characters over limit',
   },
+  checkboxSelect: {
+    allFilteredItemsDeselectedAnnounce:
+      'All selectable matching options deselected. {count} selected in total.',
+    allFilteredItemsSelectedAnnounce:
+      'All selectable matching options selected. {count} selected in total.',
+    allItemsDeselectedAnnounce:
+      'All selectable options deselected. {count} selected in total.',
+    allItemsSelectedAnnounce:
+      'All selectable options selected. {count} selected in total.',
+    allSelected: 'All selected ({count})',
+    applyButtonLabel: 'Apply',
+    cancelButtonLabel: 'Cancel',
+    clearAllButtonAriaLabel: 'Clear all selections',
+    filterPlaceholder: 'Filter options',
+    itemDeselectedAnnounce: '{item} deselected. {count} selected.',
+    itemSelectedAnnounce: '{item} selected. {count} selected.',
+    noOptions: 'No options available',
+    placeholder: 'Select...',
+    selectAllFilteredLabel: 'Select all matching options',
+    selectAllLabel: 'Select all options',
+    selectedCount: '{count} selected',
+  },
   charts: {
     line: {
       chartTabLabel: 'Chart',
