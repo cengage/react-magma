@@ -27,6 +27,8 @@
   "dependencies": {
     "@babel/plugin-transform-react-jsx": "7.27.1",
     "@data-driven-forms/react-form-renderer": "3.23.5",
+    "@docsearch/css": "^5.2.0",
+    "@docsearch/react": "^5.2.0",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.0",
     "@mdx-js/mdx": "^2.3.0",

@@ -1,10 +1,12 @@
 const path = require('path');
 const { resolve } = require('path-browserify');
+const { docsVersion, pathPrefix } = require('./docsVersion');
 
 module.exports = {
-  pathPrefix: process.env.PATH_PREFIX || '/',
+  pathPrefix,
   siteMetadata: {
     title: 'Magma Docs',
+    docsVersion,
   },
   flags: {
     DEV_SSR: false,
