@@ -49,6 +49,7 @@ test('contracts preserve the complete public component catalog', () => {
   assert.deepEqual(
     Object.keys(files)
       .filter(file => file.startsWith('components/'))
+      .filter(file => files[file].includes('Package: `react-magma-dom@'))
       .map(file => path.basename(file, '.md'))
       .sort(),
     componentNames
@@ -365,6 +366,20 @@ test('AI generation does not need dist or TypeDoc metadata', () => {
     }
     for (const name of ['tsconfig.json', 'package.json']) {
       fs.copyFileSync(path.join(ROOT, name), path.join(pkg, name));
+    }
+    for (const folder of ['charts', 'dropzone']) {
+      const source = path.resolve(ROOT, '..', folder);
+      const target = path.join(dir, 'packages', folder);
+
+      fs.mkdirSync(target, { recursive: true });
+      for (const name of ['src', 'ai-src']) {
+        fs.cpSync(path.join(source, name), path.join(target, name), {
+          recursive: true,
+        });
+      }
+      for (const name of ['tsconfig.json', 'package.json']) {
+        fs.copyFileSync(path.join(source, name), path.join(target, name));
+      }
     }
     for (const name of ['generate-skill.js', 'loadAiContracts.js']) {
       fs.copyFileSync(
