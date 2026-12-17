@@ -2,4 +2,4 @@
 'react-magma-dom': patch
 ---
 
-fix(Toast): remove detached toast registrations on unmount
+fix(Toast): release registrations and keep independent toasts positioned

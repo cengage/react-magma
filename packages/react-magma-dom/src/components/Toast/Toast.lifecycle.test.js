@@ -200,6 +200,203 @@ describe('Toast registration lifecycle', () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
+  it('should keep separate toast roots from overlapping after another root unmounts', () => {
+    const registryRef = React.createRef();
+    const onDismiss = jest.fn();
+
+    render(<RegistryProbe registryRef={registryRef} />);
+
+    const firstRoot = render(
+      <Toast testId="isolated-first" disableAutoDismiss onDismiss={onDismiss}>
+        First notification
+      </Toast>
+    );
+    const survivorRoot = render(
+      <Toast
+        testId="isolated-survivor"
+        disableAutoDismiss
+        onDismiss={onDismiss}
+      >
+        Surviving notification
+      </Toast>
+    );
+    const survivor = survivorRoot.getByTestId('isolated-survivor');
+
+    expect(survivor).toHaveStyleRule('bottom', '85px');
+
+    firstRoot.unmount();
+
+    expect(survivorRoot.getByTestId('isolated-survivor')).toBe(survivor);
+    expect(survivor).toHaveStyleRule('bottom', '20px');
+
+    const addedRoot = render(
+      <Toast testId="isolated-added" disableAutoDismiss onDismiss={onDismiss}>
+        Added notification
+      </Toast>
+    );
+    const added = addedRoot.getByTestId('isolated-added');
+
+    expect(survivor).toHaveStyleRule('bottom', '20px');
+    expect(added).toHaveStyleRule('bottom', '85px');
+    expect(registryRef.current.current).toEqual([survivor, added]);
+
+    survivorRoot.unmount();
+
+    expect(added).toHaveStyleRule('bottom', '20px');
+
+    addedRoot.unmount();
+
+    expect(registryRef.current.current).toHaveLength(0);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('should update positions across independent memoized branches of a live provider', () => {
+    const registryRef = React.createRef();
+    const onDismiss = jest.fn();
+    const controls = {};
+    const Branch = React.memo(function Branch({ id, initial }) {
+      const [visible, setVisible] = React.useState(initial);
+
+      controls[id] = setVisible;
+
+      return visible ? (
+        <Toast id={id} testId={id} disableAutoDismiss onDismiss={onDismiss}>
+          Notification {id}
+        </Toast>
+      ) : null;
+    });
+    const { getByTestId, unmount } = render(
+      <ToastsContainer>
+        <RegistryProbe registryRef={registryRef} />
+        <Branch id="branch-first" initial />
+        <Branch id="branch-survivor" initial />
+        <Branch id="branch-added" initial={false} />
+      </ToastsContainer>
+    );
+    const survivor = getByTestId('branch-survivor');
+
+    expect(survivor).toHaveStyleRule('bottom', '85px');
+
+    act(() => controls['branch-first'](false));
+
+    expect(getByTestId('branch-survivor')).toBe(survivor);
+    expect(survivor).toHaveStyleRule('bottom', '20px');
+
+    act(() => controls['branch-added'](true));
+
+    expect(survivor).toHaveStyleRule('bottom', '20px');
+    expect(getByTestId('branch-added')).toHaveStyleRule('bottom', '85px');
+    expect(registryRef.current.current).toEqual([
+      survivor,
+      getByTestId('branch-added'),
+    ]);
+
+    fireEvent.click(within(survivor).getByRole('button'));
+
+    act(() => {
+      jest.advanceTimersByTime(0);
+    });
+
+    expect(survivor).toBeInTheDocument();
+    expect(getByTestId('branch-added')).toHaveStyleRule('bottom', '20px');
+    expect(registryRef.current.current).toEqual([getByTestId('branch-added')]);
+
+    act(() => {
+      jest.advanceTimersByTime(200);
+    });
+
+    unmount();
+
+    expect(registryRef.current.current).toHaveLength(0);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('should preserve the surviving toast timer and DOM when its position changes', () => {
+    const onDismiss = jest.fn();
+    const controls = {};
+    const alertRef = React.createRef();
+    let now = 0;
+    const dateNow = jest.spyOn(Date, 'now').mockImplementation(() => now);
+    const advance = duration => {
+      now += duration;
+      act(() => {
+        jest.advanceTimersByTime(duration);
+      });
+    };
+    const FirstBranch = React.memo(function FirstBranch() {
+      const [visible, setVisible] = React.useState(true);
+
+      controls.hideFirst = () => setVisible(false);
+
+      return visible ? (
+        <Toast disableAutoDismiss onDismiss={onDismiss}>
+          First notification
+        </Toast>
+      ) : null;
+    });
+    const SurvivorBranch = React.memo(function SurvivorBranch() {
+      return (
+        <Toast
+          testId="timed-survivor"
+          toastDuration={10000}
+          onDismiss={onDismiss}
+          ref={alertRef}
+        >
+          Timed notification
+        </Toast>
+      );
+    });
+
+    try {
+      const { getByTestId, unmount } = render(
+        <ToastsContainer>
+          <FirstBranch />
+          <SurvivorBranch />
+        </ToastsContainer>
+      );
+      const survivor = getByTestId('timed-survivor');
+      const alert = alertRef.current;
+
+      expect(survivor).toHaveStyleRule('bottom', '85px');
+
+      advance(2000);
+      act(() => controls.hideFirst());
+
+      expect(getByTestId('timed-survivor')).toBe(survivor);
+      expect(alertRef.current).toBe(alert);
+
+      // Separate order cases prove reindexing. This regression guard also
+      // passes the old behavior without notifications and protects its clock.
+
+      advance(1000);
+      fireEvent.mouseOver(survivor);
+      advance(1000);
+      fireEvent.mouseLeave(survivor);
+
+      // Seven seconds remain after hovering at t=3s. Preserve Toast's existing
+      // 500ms timer transition and AlertBase's separate 200ms exit callback.
+      advance(7499);
+
+      expect(onDismiss).not.toHaveBeenCalled();
+
+      advance(1);
+
+      expect(onDismiss).not.toHaveBeenCalled();
+
+      advance(199);
+
+      expect(onDismiss).not.toHaveBeenCalled();
+
+      advance(1);
+
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+
+      unmount();
+    } finally {
+      dateNow.mockRestore();
+    }
+  });
+
   it.each([false, true])(
     'should preserve another toast when a dismissed toast unmounts (deferred removal flushed: %s)',
     flushDeferredRemoval => {
