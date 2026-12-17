@@ -1,5 +1,13 @@
 # Change Log
 
+## 7.0.3-next.9
+
+### Patch Changes
+
+- bf6772a: fix(Select): preserve single and multiple selections while disabled, including open-menu selection and clear actions.
+- Updated dependencies [bf6772a]
+  - react-magma-dom@7.1.1-next.6
+
 ## 7.0.3-next.8
 
 ### Patch Changes

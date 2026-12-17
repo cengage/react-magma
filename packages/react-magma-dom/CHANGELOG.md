@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.1.1-next.6
+
+### Patch Changes
+
+- bf6772a: fix(Select): preserve single and multiple selections while disabled, including open-menu selection and clear actions.
+
 ## 7.1.1-next.5
 
 ### Patch Changes
