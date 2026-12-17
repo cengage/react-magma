@@ -1,5 +1,13 @@
 # Change Log
 
+## 6.0.4-v6-next.5
+
+### Patch Changes
+
+- 7027e3e: fix(DatePicker): close the calendar when disabled and preserve the selected date
+- Updated dependencies [7027e3e]
+  - react-magma-dom@6.1.1-v6-next.5
+
 ## 6.0.4-v6-next.4
 
 ### Patch Changes
