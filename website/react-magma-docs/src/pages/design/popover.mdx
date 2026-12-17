@@ -1,0 +1,238 @@
+---
+pageTitle: Popover Design Guidelines
+title: Popover
+order: 1
+---
+
+import { Link } from 'gatsby';
+import './design-guidelines-styles.css';
+
+<PageContent componentName="popover" type="design">
+
+<LeadParagraph>
+  Popovers reveal contextual information and actions near a trigger without
+  taking users away from their current task.
+</LeadParagraph>
+
+## Usage
+
+Use a popover when users need supplemental information or a small set of related controls in context. Popovers appear next to the element that triggers them and remain open while users read or interact with their content.
+
+Popovers are hidden by default, so the trigger must make it clear that more information or functionality is available.
+
+<img
+  src="../../images/popover/popover-intro.png"
+  alt="Course settings button with an open popover containing a heading, supporting text, an email notifications checkbox, and Save and Cancel actions."
+/>
+
+### When to use
+
+- To provide quick, in-context editing or settings
+- To display filters or controls without permanently taking up page space
+- To explain an unfamiliar feature when the explanation may include links or actions
+- To reveal supplemental details while preserving the user's place in the interface
+- To provide a short, dismissible onboarding prompt
+
+### When not to use
+
+- Do not use a popover for critical information that users must acknowledge. Use a <Link to="/design/modal/">Modal</Link> instead.
+- Do not use a popover for long forms, complex decisions, or multi-step workflows. Use a dedicated page or modal.
+- Do not use a popover for a simple list of actions or navigation choices. Use a <Link to="/design/dropdown/">Dropdown</Link> instead.
+- Do not use a popover when a short, non-interactive label or explanation is sufficient. Use a <Link to="/design/tooltip/">Tooltip</Link> instead.
+- Do not hide information that is required to understand or complete the page inside a popover.
+
+---
+
+## Choosing the Right Component
+
+Popovers, tooltips, dropdowns, and modals can look similar, but they support different user needs.
+
+- **Popover** — Use for contextual information that may include interactive elements, such as links, buttons, form controls, or quick settings.
+- **Tooltip** — Use for brief, non-interactive text that clarifies an element. Tooltips appear on hover or focus and should never contain interactive content.
+- **Dropdown** — Use for a structured list of actions, options, or navigation links.
+- **Modal** — Use for important decisions, required input, or focused workflows that should interrupt interaction with the underlying page.
+
+<img
+  src="../../images/popover/popover-component-comparison.png"
+  alt="Comparison of a tooltip for a brief label, a popover for contextual content and an action, a dropdown for a list of actions, and a modal for focused content."
+/>
+
+---
+
+## Anatomy
+
+A popover is anchored to its trigger and can include optional header and footer sections around the main content area.
+
+<img
+  src="../../images/popover/popover-anatomy.png"
+  alt="Annotated popover anatomy with numbered callouts identifying the trigger, pointer, container, header, body, and footer."
+/>
+
+1. **Trigger** — A focusable element that opens and closes the popover
+2. **Pointer** — Visually connects the popover to its trigger (optional)
+3. **Container** — Holds the popover content and visually separates it from the page
+4. **Header** — Provides a title or brief context (optional)
+5. **Body** — Contains the primary information and interactive elements
+6. **Footer** — Contains actions or supporting controls (optional)
+
+### Trigger
+
+Use a trigger whose label or icon helps users anticipate what the popover contains. Buttons and icon buttons are the most common triggers. Icon-only triggers must have an accessible name and should use a familiar icon.
+
+Avoid making large or unrelated areas of the interface clickable just to open a popover. The trigger should be visually and conceptually connected to the content it reveals.
+
+### Header, Body, and Footer
+
+Use the header for a short title when the content needs additional context. Place the primary information and controls in the body. Use the footer for actions that apply to the content as a whole, such as **Apply**, **Done**, or **Got it**.
+
+Do not add sections that do not serve a clear purpose. A simple explanation may only need body content.
+
+---
+
+## Content Guidelines
+
+Keep popover content concise and focused on one topic or task. Users should be able to understand the content and decide what to do without losing context from the page beneath it.
+
+- Use a short, descriptive heading when a title is needed.
+- Lead with the most important information.
+- Use plain language and short paragraphs.
+- Label actions with the outcome they produce, such as **Apply filters** instead of **Submit**.
+- Keep the number of actions small and establish a clear hierarchy.
+- Avoid repeating information that is already visible next to the trigger.
+- Do not nest popovers, dropdowns, or tooltips inside a popover unless there is no simpler way to present the interaction.
+
+<div className="two-col">
+  <div className="row">
+    <div className="col col-1">
+      <figure>
+        <img
+          src="../../images/popover/popover-content-correct.png"
+          alt="Focused popover with a short Email notifications message and one Save action."
+        />
+        <figcaption>
+          <p className="title title-correct">Correct</p>
+          <p>Keep content focused on one topic and present a clear action.</p>
+        </figcaption>
+      </figure>
+    </div>
+    <div className="col col-2">
+      <figure>
+        <img
+          src="../../images/popover/popover-content-incorrect.png"
+          alt="Overcrowded Email notifications popover with excessive text, unrelated controls, and competing actions."
+        />
+        <figcaption>
+          <p className="title title-incorrect">Incorrect</p>
+          <p>
+            Don’t overload a popover with long content, unrelated controls, or
+            competing actions.
+          </p>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</div>
+
+---
+
+## Behavior
+
+### Opening and Closing
+
+By default, a popover opens when users click its trigger or activate the trigger with `Enter` or `Space`. It closes when users activate the trigger again, click outside the popover, or press `Escape`.
+
+When a popover closes with `Escape`, focus returns to the trigger so keyboard users do not lose their place.
+
+### Hover
+
+Use hover activation only for supplemental, non-interactive content. Hover content must also be available when the trigger receives keyboard focus.
+
+If the content contains links, buttons, inputs, or other interactive elements, use the default click behavior. Interactive content cannot be reliably reached or operated when its container depends on hover.
+
+### Focus
+
+When a popover contains interactive elements, arrange them in a logical tab order. Enable the focus trap when users should complete or dismiss the small task before returning to the page. Focus must never move behind an open, focus-trapped popover.
+
+Avoid trapping focus for simple informational content. In that case, users should be able to continue through the surrounding page normally.
+
+---
+
+## Placement and Alignment
+
+The default placement is centered below the trigger. A popover may instead prefer a position above the trigger and may align with the start, center, or end of the trigger.
+
+Popover automatically adjusts its position when there is not enough room in the preferred direction. Do not place instructions such as “use the option below” inside the content, because the popover may move to remain visible.
+
+Keep the popover close enough to its trigger that their relationship remains clear. Avoid covering the trigger or the information users need to understand the popover.
+
+<img
+  src="../../images/popover/popover-placement.png"
+  alt="Popover placement diagram showing top and bottom placements with start, center, and end alignment, plus automatic adjustment within the viewport."
+/>
+
+### Pointer
+
+Use the pointer in most cases to reinforce the relationship between the popover and its trigger. The pointer may be removed when the relationship is already unambiguous, such as when the popover matches the full width of a field or trigger.
+
+Do not rely on the pointer alone to communicate what opened the popover. Placement, proximity, trigger state, and accessible relationships should work together.
+
+---
+
+## Sizing and Overflow
+
+The popover has a default maximum width of 300px. Choose a width that supports comfortable reading without obscuring more of the page than necessary. The popover can use a custom width or match the width of its trigger.
+
+For filters, suggestions, or controls that relate directly to a field, matching the trigger width often creates the clearest visual relationship. Use a custom width when the content needs more room than the trigger provides.
+
+Set a maximum height when content could grow. If scrolling is necessary, scroll the body vertically while keeping the header and footer visible. Do not introduce horizontal scrolling or allow content to extend beyond the viewport.
+
+If the content becomes long enough to require substantial scrolling, reconsider whether a popover is the right component.
+
+<img
+  src="../../images/popover/popover-sizing-overflow.png"
+  alt="Popover sizing examples showing a popover that matches its trigger width and a constrained-height popover with a scrolling body and fixed header and footer."
+/>
+
+---
+
+## Open by Default
+
+A popover may open automatically to introduce a new feature or provide a short, contextual onboarding prompt. Use this behavior sparingly so it remains useful rather than disruptive.
+
+- Open the prompt at a meaningful moment, near the feature it explains.
+- Provide a clear dismissal action such as **Got it**.
+- Avoid repeatedly showing the same prompt after users have dismissed it.
+- Consider a **Don't show this again** option when the prompt could otherwise return.
+- Never use an automatically opened popover for critical warnings or required decisions.
+
+<img
+  src="../../images/popover/popover-onboarding.png"
+  alt="Study plan onboarding popover with a short explanation, a Don't show this again checkbox, and a Got it button."
+/>
+
+---
+
+## Disabled Triggers
+
+Disabled elements cannot receive focus or respond to pointer and keyboard input, so they cannot directly trigger a popover. If users need an explanation for why a control is unavailable, prefer persistent helper text when space allows.
+
+When a popover is necessary, place the disabled control inside a focusable wrapper that acts as the trigger. Make sure the wrapper has a clear accessible name and that keyboard users can reach it. The disabled control itself must remain unavailable.
+
+---
+
+## Accessibility
+
+- Give every trigger a clear visible label or accessible name.
+- Make the popover available through both pointer and keyboard interaction.
+- Ensure `Enter` or `Space` opens the popover and `Escape` closes it.
+- Return focus to the trigger after dismissal so users do not lose their place.
+- Keep interactive content in a logical tab order, and use a focus trap when the interaction requires it.
+- Do not place interactive elements in a hover-activated popover.
+- Do not make essential instructions available only inside a popover.
+- Use semantic headings, labels, and instructions within the content.
+- Make sure text, controls, borders, and focus indicators meet contrast requirements.
+- Test at increased zoom and in narrow viewports to ensure the content remains visible without horizontal scrolling.
+
+The component supplies the dialog relationship between the trigger and content. Content authors are still responsible for meaningful labels, logical focus order, and clear action text.
+
+</PageContent>
