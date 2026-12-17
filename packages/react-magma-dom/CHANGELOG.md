@@ -1,5 +1,11 @@
 # Change Log
 
+## 7.1.1-next.7
+
+### Patch Changes
+
+- d225282: fix(Combobox, MultiCombobox): Disable options in open `Combobox` and `MultiCombobox` lists when the field becomes disabled.
+
 ## 7.1.1-next.6
 
 ### Patch Changes
