@@ -1,6 +1,28 @@
-# React Magma
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/react-magma-docs/static/images/magma-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="website/react-magma-docs/static/images/magma-logo-light.svg" />
+    <img src="website/react-magma-docs/static/images/magma-logo-light.svg" alt="React Magma" width="112" />
+  </picture>
+  <h1>React Magma</h1>
+  <p>Accessible React components for consistent Cengage experiences.</p>
+  <p>
+    <a href="https://react-magma.cengage.com/version/latest/">Documentation</a>
+    &nbsp;·&nbsp;
+    <a href="https://react-magma.cengage.com/">All versions</a>
+    &nbsp;·&nbsp;
+    <a href="https://www.npmjs.com/package/react-magma-dom">npm package</a>
+  </p>
+  <p>
+    <a href="https://www.npmjs.com/package/react-magma-dom"><img src="https://img.shields.io/npm/v/react-magma-dom?label=npm" alt="npm version" /></a>
+    <a href="https://www.npmjs.com/package/react-magma-dom"><img src="https://img.shields.io/npm/dm/react-magma-dom" alt="monthly npm downloads" /></a>
+    <a href="https://github.com/cengage/react-magma/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/react-magma-dom" alt="license" /></a>
+  </p>
+</div>
 
-## Getting started with React Magma in your application
+---
+
+## 🚀 Getting started with React Magma in your application
 
 ### Setup Requirements
 
@@ -12,15 +34,15 @@
 npm install --save react-magma-dom
 ```
 
-### Documentation Site
+### 📚 Documentation site
 
 For more information on using React Magma, see the [React Magma Documentation](https://react-magma.cengage.com/version/latest/)
 
 This site has general usage information, as well as information on all of the available components, including code examples and demos. It also has design guidelines from the UX team with more details about the why and when to use each component in your project.
 
-For instructions on connecting the version-matched React Magma guide to coding agents, see [Using AI Coding Agents](https://react-magma.cengage.com/version/latest/api-intro/introduction/#using-ai-coding-agents).
+For instructions on connecting the version-matched React Magma guide to coding agents, see [Using AI Coding Agents](https://react-magma.cengage.com/version/latest/api-intro/introduction/#using_ai_coding_agents).
 
-### Using React Magma with AI coding agents
+### 🤖 Using React Magma with AI coding agents
 
 `react-magma-dom` ships a compact guide for coding agents in `node_modules/react-magma-dom/ai/`. It matches the installed version and lists the public components with search words, usage rules, and theming setup.
 
@@ -38,19 +60,37 @@ Follow this project's product behavior conventions. Design-system exceptions req
 
 React Magma is the required design-system default: use its typography and layout components and read design tokens from the active theme. Keep the application's existing styling tools; the tokens do not require a particular CSS library. Document any intentional project-specific exception with its scope and reason in the project rules. Existing custom CSS alone is not an exception. See `node_modules/react-magma-dom/ai/styling-guide.md` for examples and structural CSS allowances.
 
-## Contributing to React Magma
+### 🧩 Using an older React Magma version? Use the fallback AI rules
+
+> **Who this is for:** consumer applications pinned to an older `react-magma-dom` release that does not include the version-matched AI guides described above. If your installed package includes those guides, use them as the primary reference.
+
+1. **Download** the [React Magma consumer UI rules](docs/react-magma-agent-rules.md).
+2. **Save** the file inside your project. For example, place it at `docs/react-magma-agent-rules.md` relative to your project root.
+3. **Connect** the file from your project's AI agent instructions, using the path where you saved it.
+
+Add this instruction to the project instructions file used by your AI coding agent:
+
+```md
+For every task that creates or changes React UI or UX in this project, read and follow the [React Magma UI rules](docs/react-magma-agent-rules.md) before making changes.
+```
+
+If you saved the rules somewhere else, replace `docs/react-magma-agent-rules.md` with that file's path relative to the project root. For example, if the file is at `project-guides/magma-rules.md`, use `[React Magma UI rules](project-guides/magma-rules.md)`.
+
+If the agent does not load project instructions automatically, include the same instruction and correct file path in each UI/UX request.
+
+## 🛠️ Contributing to React Magma
 
 ### System Dependencies
 
-**React Magma v4:**
+**React Magma v6:**
 
 - React v17
-- Node v18.20.4 or greater with npm v10.7.0 or greater
+- Node v22.14.0 or greater with npm v11.11.0 or greater
 
-**React Magma v5:**
+**React Magma v7:**
 
 - React v18
-- Node v20.10.0 or greater with npm v10.7.0 or greater
+- Node v22.14.0 or greater with npm v11.11.0 or greater
 
 ### Steps to Run Documentation locally
 

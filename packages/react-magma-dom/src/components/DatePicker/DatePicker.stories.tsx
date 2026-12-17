@@ -1,13 +1,14 @@
 import React from 'react';
 
 import { Meta } from '@storybook/react-webpack5';
-import { isValid } from 'date-fns';
+import { format, isValid } from 'date-fns';
 
 import { getDateFromString, inDateRange } from './utils';
 import { I18nContext } from '../../i18n';
 import { defaultI18n } from '../../i18n/default';
 import { magma } from '../../theme/magma';
-import { Button } from '../Button';
+import { Button, ButtonType } from '../Button';
+import { ButtonGroup } from '../ButtonGroup';
 import { LabelPosition } from '../Label';
 import { Modal } from '../Modal';
 
@@ -68,6 +69,86 @@ export const Default = {
     errorMessage: '',
     helperMessage: '',
   },
+};
+
+export const DisabledWhileOpen = {
+  render: ({ isDateFieldInput }: { isDateFieldInput: boolean }) => {
+    const [disabled, setDisabled] = React.useState(false);
+    const [disableScheduled, setDisableScheduled] = React.useState(false);
+    const [chosenDate, setChosenDate] = React.useState<Date | null>(
+      new Date(2026, 10, 12)
+    );
+    const [selectionChanges, setSelectionChanges] = React.useState(0);
+
+    React.useEffect(() => {
+      if (!disableScheduled) return;
+
+      const timeout = setTimeout(() => {
+        setDisabled(true);
+        setDisableScheduled(false);
+      }, 3000);
+
+      return () => clearTimeout(timeout);
+    }, [disableScheduled]);
+
+    let status = 'Field is enabled.';
+
+    if (disableScheduled) {
+      status = 'Disabling in 3 seconds. Open the calendar now.';
+    } else if (disabled) {
+      status = 'Field is disabled.';
+    }
+
+    return (
+      <>
+        <p>
+          Click "Disable in 3 seconds", then open the calendar. When disabled,
+          the calendar should close without changing the date or selection
+          change count. Enable the field and open the calendar again to select
+          another date.
+        </p>
+        <ButtonGroup>
+          <Button
+            type={ButtonType.button}
+            disabled={disabled || disableScheduled}
+            onClick={() => setDisableScheduled(true)}
+          >
+            Disable in 3 seconds
+          </Button>
+          <Button
+            type={ButtonType.button}
+            disabled={!disabled && !disableScheduled}
+            onClick={() => {
+              setDisableScheduled(false);
+              setDisabled(false);
+            }}
+          >
+            Enable
+          </Button>
+        </ButtonGroup>
+        <p role="status">{status}</p>
+        <p>
+          Selected date:{' '}
+          {chosenDate ? format(chosenDate, 'MM/dd/yyyy') : 'none'}
+        </p>
+        <p>Selection changes: {selectionChanges}</p>
+        <DatePicker
+          labelText="Date"
+          disabled={disabled}
+          isDateFieldInput={isDateFieldInput}
+          value={chosenDate}
+          onDateChange={date => {
+            setChosenDate(date);
+            setSelectionChanges(count => count + 1);
+          }}
+        />
+      </>
+    );
+  },
+  args: {
+    isDateFieldInput: false,
+  },
+  parameters: { controls: { include: ['isDateFieldInput'] } },
 };
 
 export const NonDefaultFormats = {
