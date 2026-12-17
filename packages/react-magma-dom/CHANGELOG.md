@@ -1,5 +1,11 @@
 # react-magma-dom
 
+## 6.1.1-v6-next.6
+
+### Patch Changes
+
+- b5c2923: fix(Select): preserve single and multiple selections while disabled, including open-menu selection and clear actions.
+
 ## 6.1.1-v6-next.5
 
 ### Patch Changes
