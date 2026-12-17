@@ -15,7 +15,19 @@ import {
   magma,
   useIsInverse,
 } from 'react-magma-dom';
-import { GithubIcon } from 'react-magma-icons';
+import {
+  AccountTreeOutlinedIcon,
+  AutoAwesomeMotionOutlinedIcon,
+  BuildOutlinedIcon,
+  GithubIcon,
+  InputOutlinedIcon,
+  LayersOutlinedIcon,
+  NotificationsActiveOutlinedIcon,
+  SmartButtonOutlinedIcon,
+  SmartToyOutlinedIcon,
+  TableOutlinedIcon,
+  ViewQuiltOutlinedIcon,
+} from 'react-magma-icons';
 
 import { getDocsPageSlug } from '../../utils';
 
@@ -215,8 +227,10 @@ const ListItem = styled.li`
 `;
 
 const guideLineLeft = '26px';
-const componentGroupLineTop = '25px';
 const componentGroupMarkerTop = '20px';
+const componentGroupLineTop = `calc(
+  ${componentGroupMarkerTop} + 10px + ${magma.spaceScale.spacing03}
+)`;
 
 const GuidedList = styled(List)`
   position: relative;
@@ -249,20 +263,21 @@ const ComponentGroupItem = styled.li`
     width: 1px;
     z-index: 1;
   }
+`;
 
-  &::after {
-    background: ${magma.colors.neutral100};
-    border: 1px solid ${magma.colors.neutral200};
-    border-radius: 50%;
-    content: '';
-    height: 9px;
-    left: ${guideLineLeft};
-    position: absolute;
-    top: ${componentGroupMarkerTop};
-    transform: translate(-50%, -50%);
-    width: 9px;
-    z-index: 3;
-  }
+const ComponentGroupIcon = styled.span`
+  align-items: center;
+  background: ${magma.colors.neutral0};
+  color: ${magma.colors.neutral600};
+  display: flex;
+  height: 20px;
+  justify-content: center;
+  left: ${guideLineLeft};
+  position: absolute;
+  top: ${componentGroupMarkerTop};
+  transform: translate(-50%, -50%);
+  width: 20px;
+  z-index: 3;
 `;
 
 const ComponentGroupItemsList = styled(List)`
@@ -270,7 +285,9 @@ const ComponentGroupItemsList = styled(List)`
 `;
 
 const ComponentGroupsList = styled(List)`
-  margin-top: calc(${magma.spaceScale.spacing05} * -1);
+  margin-top: calc(
+    (${magma.spaceScale.spacing05} * -1) + ${magma.spaceScale.spacing03}
+  );
 `;
 
 const ComponentGroupLabel = styled.p`
@@ -418,6 +435,7 @@ const PANEL_INDEX = {
 
 const componentNavGroups = [
   {
+    icon: SmartButtonOutlinedIcon,
     label: 'Buttons',
     titles: [
       'Button',
@@ -428,6 +446,7 @@ const componentNavGroups = [
     ],
   },
   {
+    icon: InputOutlinedIcon,
     label: 'Inputs',
     titles: [
       'Checkbox',
@@ -451,10 +470,12 @@ const componentNavGroups = [
     ],
   },
   {
+    icon: SmartToyOutlinedIcon,
     label: 'AI Interface',
     titles: ['AI Button'],
   },
   {
+    icon: TableOutlinedIcon,
     label: 'Data Display',
     titles: [
       'Badge',
@@ -471,6 +492,7 @@ const componentNavGroups = [
     ],
   },
   {
+    icon: NotificationsActiveOutlinedIcon,
     label: 'Feedback',
     titles: [
       'Alert',
@@ -484,14 +506,17 @@ const componentNavGroups = [
     ],
   },
   {
+    icon: LayersOutlinedIcon,
     label: 'Surface',
     titles: ['Accordion', 'AppBar', 'Card'],
   },
   {
+    icon: AutoAwesomeMotionOutlinedIcon,
     label: 'Overlays',
     titles: ['Drawer', 'Modal', 'Popover', 'Tooltip'],
   },
   {
+    icon: AccountTreeOutlinedIcon,
     label: 'Navigation',
     titles: [
       'Breadcrumb',
@@ -505,6 +530,7 @@ const componentNavGroups = [
     ],
   },
   {
+    icon: ViewQuiltOutlinedIcon,
     label: 'Layout',
     titles: [
       'Breakpoints Container',
@@ -516,6 +542,7 @@ const componentNavGroups = [
     ],
   },
   {
+    icon: BuildOutlinedIcon,
     label: 'Utils',
     titles: [
       'Announce',
@@ -587,7 +614,7 @@ function getGroupedComponentDocs(apiDocs) {
     apiDocs.edges.map(edge => [edge.node.frontmatter.title, edge])
   );
 
-  const groupedDocs = componentNavGroups.map(({ label, titles }) => {
+  const groupedDocs = componentNavGroups.map(({ icon, label, titles }) => {
     const edges = titles
       .map(title => {
         const edge = docsByTitle.get(title);
@@ -600,7 +627,7 @@ function getGroupedComponentDocs(apiDocs) {
       })
       .filter(Boolean);
 
-    return { label, edges };
+    return { icon, label, edges };
   });
 
   const remainingDocs = Array.from(docsByTitle.values());
@@ -754,40 +781,52 @@ const MainNavItems = ({
           </StyledAccordionButton>
           <MainNavAccordionPanel isOpen={isPanelOpen(PANEL_INDEX.components)}>
             <ComponentGroupsList>
-              {getGroupedComponentDocs(data.apiDocs).map(group => (
-                <ComponentGroupItem key={group.label}>
-                  <ComponentGroupLabel>{group.label}</ComponentGroupLabel>
-                  <ComponentGroupItemsList>
-                    {group.edges.map(({ node }) => {
-                      const apiSlug = getDocsPageSlug(node);
-                      const designSlug =
-                        designComponentSlugByTitle[node.frontmatter.title];
-                      const isCurrentComponent =
-                        isCurrentPath(location, apiSlug) ||
-                        isCurrentPath(location, designSlug);
-                      const isCurrentApiPage = isCurrentPath(location, apiSlug);
+              {getGroupedComponentDocs(data.apiDocs).map(group => {
+                const GroupIcon = group.icon;
 
-                      return (
-                        <ListItem key={apiSlug}>
-                          <StyledLink2
-                            activeStyle={activeStyle}
-                            aria-current={isCurrentApiPage ? 'page' : undefined}
-                            data-current={
-                              isCurrentComponent ? 'true' : undefined
-                            }
-                            onClick={event =>
-                              handleInternalLinkClick(event, apiSlug)
-                            }
-                            to={apiSlug}
-                          >
-                            {node.frontmatter.title}
-                          </StyledLink2>
-                        </ListItem>
-                      );
-                    })}
-                  </ComponentGroupItemsList>
-                </ComponentGroupItem>
-              ))}
+                return (
+                  <ComponentGroupItem key={group.label}>
+                    <ComponentGroupIcon aria-hidden="true">
+                      <GroupIcon size={20} />
+                    </ComponentGroupIcon>
+                    <ComponentGroupLabel>{group.label}</ComponentGroupLabel>
+                    <ComponentGroupItemsList>
+                      {group.edges.map(({ node }) => {
+                        const apiSlug = getDocsPageSlug(node);
+                        const designSlug =
+                          designComponentSlugByTitle[node.frontmatter.title];
+                        const isCurrentComponent =
+                          isCurrentPath(location, apiSlug) ||
+                          isCurrentPath(location, designSlug);
+                        const isCurrentApiPage = isCurrentPath(
+                          location,
+                          apiSlug
+                        );
+
+                        return (
+                          <ListItem key={apiSlug}>
+                            <StyledLink2
+                              activeStyle={activeStyle}
+                              aria-current={
+                                isCurrentApiPage ? 'page' : undefined
+                              }
+                              data-current={
+                                isCurrentComponent ? 'true' : undefined
+                              }
+                              onClick={event =>
+                                handleInternalLinkClick(event, apiSlug)
+                              }
+                              to={apiSlug}
+                            >
+                              {node.frontmatter.title}
+                            </StyledLink2>
+                          </ListItem>
+                        );
+                      })}
+                    </ComponentGroupItemsList>
+                  </ComponentGroupItem>
+                );
+              })}
             </ComponentGroupsList>
           </MainNavAccordionPanel>
         </StyledAccordionItem>
