@@ -697,6 +697,143 @@ describe('MultiSelect', () => {
     expect(renderedSelect).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('should keep the selection when disabled while open', async () => {
+    const onSelectedItemsChange = jest.fn();
+    const props = {
+      isMulti: true,
+      labelText,
+      items,
+      initialSelectedItems: [items[0]],
+      onSelectedItemsChange,
+    };
+    const { getByLabelText, getByText, rerender } = render(
+      <MultiSelect {...props} />
+    );
+
+    await userEvent.click(getByLabelText(labelText, { selector: 'div' }));
+
+    expect(getByText(items[1])).toBeVisible();
+
+    rerender(<MultiSelect {...props} disabled />);
+
+    await userEvent.click(getByText(items[1]));
+
+    expect(getByText(items[0], { selector: 'button' })).toBeInTheDocument();
+    expect(getByText(items[1])).toHaveAttribute('aria-disabled', 'true');
+    expect(onSelectedItemsChange).not.toHaveBeenCalled();
+
+    rerender(<MultiSelect {...props} />);
+
+    await userEvent.click(getByText(items[1]));
+
+    expect(getByText(items[1], { selector: 'button' })).toBeInTheDocument();
+    expect(onSelectedItemsChange).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['{Enter}', ' '])(
+    'should keep the selection when disabled while open and pressing %s',
+    async key => {
+      const onSelectedItemsChange = jest.fn();
+      const props = {
+        isMulti: true,
+        labelText,
+        items,
+        initialSelectedItems: [items[0]],
+        onSelectedItemsChange,
+      };
+      const { getByLabelText, getByText, queryByText, rerender } = render(
+        <MultiSelect {...props} />
+      );
+
+      await userEvent.click(getByLabelText(labelText, { selector: 'div' }));
+      await userEvent.keyboard('{End}');
+
+      expect(getByText(items[2])).toHaveAttribute('data-highlighted', 'true');
+
+      rerender(<MultiSelect {...props} disabled />);
+
+      await userEvent.keyboard(key);
+
+      expect(getByText(items[0], { selector: 'button' })).toBeInTheDocument();
+      expect(
+        queryByText(items[2], { selector: 'button' })
+      ).not.toBeInTheDocument();
+      expect(onSelectedItemsChange).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should keep disabled selected items when the clear indicator is clicked', async () => {
+    const onSelectedItemsChange = jest.fn();
+    const props = {
+      isMulti: true,
+      labelText,
+      items,
+      initialSelectedItems: [items[0]],
+      isClearable: true,
+      onSelectedItemsChange,
+    };
+    const { getByTestId, getByText, queryByText, rerender } = render(
+      <MultiSelect {...props} disabled />
+    );
+
+    expect(getByTestId('clearIndicator')).toBeDisabled();
+
+    await userEvent.click(getByTestId('clearIndicator'));
+
+    expect(getByText(items[0], { selector: 'button' })).toBeInTheDocument();
+    expect(onSelectedItemsChange).not.toHaveBeenCalled();
+
+    rerender(<MultiSelect {...props} />);
+
+    await userEvent.click(getByTestId('clearIndicator'));
+
+    expect(
+      queryByText(items[0], { selector: 'button' })
+    ).not.toBeInTheDocument();
+    expect(onSelectedItemsChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('should prevent a custom clear indicator from changing the disabled selection', async () => {
+    const onSelectedItemsChange = jest.fn();
+    const { getByRole, getByText } = render(
+      <MultiSelect
+        isMulti
+        labelText={labelText}
+        items={items}
+        initialSelectedItems={[items[0]]}
+        disabled
+        isClearable
+        onSelectedItemsChange={onSelectedItemsChange}
+        components={{
+          ClearIndicator: ({ onClick }) => (
+            <button type="button" onClick={onClick}>
+              Clear selection
+            </button>
+          ),
+        }}
+      />
+    );
+
+    await userEvent.click(getByRole('button', { name: 'Clear selection' }));
+
+    expect(getByText(items[0], { selector: 'button' })).toBeInTheDocument();
+    expect(onSelectedItemsChange).not.toHaveBeenCalled();
+  });
+
+  it('should allow controlled selection updates while disabled', () => {
+    const props = { isMulti: true, labelText, items, disabled: true };
+    const { getByText, queryByText, rerender } = render(
+      <MultiSelect {...props} selectedItems={[items[0]]} />
+    );
+
+    rerender(<MultiSelect {...props} selectedItems={[items[1]]} />);
+
+    expect(getByText(items[1], { selector: 'button' })).toBeInTheDocument();
+    expect(
+      queryByText(items[0], { selector: 'button' })
+    ).not.toBeInTheDocument();
+  });
+
   it('should disable selected items in the disabled multi-select and disabled items should not be removable', () => {
     const { getByLabelText, getByText } = render(
       <MultiSelect

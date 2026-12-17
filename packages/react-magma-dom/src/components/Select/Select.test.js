@@ -592,6 +592,129 @@ describe('Select', () => {
     expect(renderedSelect).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('should keep the selection when disabled while open', async () => {
+    const onSelectedItemChange = jest.fn();
+    const props = {
+      labelText,
+      items,
+      initialSelectedItem: items[0],
+      onSelectedItemChange,
+    };
+    const { getByLabelText, getByText, getByTestId, rerender } = render(
+      <Select {...props} />
+    );
+
+    await userEvent.click(getByLabelText(labelText, { selector: 'div' }));
+
+    expect(getByText(items[1])).toBeVisible();
+
+    rerender(<Select {...props} disabled />);
+
+    await userEvent.click(getByText(items[1]));
+
+    expect(getByTestId('selectedItemText')).toHaveTextContent(items[0]);
+    expect(getByText(items[1])).toHaveAttribute('aria-disabled', 'true');
+    expect(onSelectedItemChange).not.toHaveBeenCalled();
+
+    rerender(<Select {...props} />);
+
+    await userEvent.click(getByText(items[1]));
+
+    expect(getByTestId('selectedItemText')).toHaveTextContent(items[1]);
+    expect(onSelectedItemChange).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['{Enter}', ' '])(
+    'should keep the selection when disabled while open and pressing %s',
+    async key => {
+      const onSelectedItemChange = jest.fn();
+      const props = {
+        labelText,
+        items,
+        initialSelectedItem: items[0],
+        onSelectedItemChange,
+      };
+      const { getByLabelText, getByText, getByTestId, rerender } = render(
+        <Select {...props} />
+      );
+
+      await userEvent.click(getByLabelText(labelText, { selector: 'div' }));
+      await userEvent.keyboard('{End}');
+
+      expect(getByText(items[2])).toHaveAttribute('data-highlighted', 'true');
+
+      rerender(<Select {...props} disabled />);
+
+      await userEvent.keyboard(key);
+
+      expect(getByTestId('selectedItemText')).toHaveTextContent(items[0]);
+      expect(onSelectedItemChange).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should prevent clearing the selection while disabled', async () => {
+    const onSelectedItemChange = jest.fn();
+    const props = {
+      labelText,
+      items,
+      initialSelectedItem: items[0],
+      isClearable: true,
+      onSelectedItemChange,
+    };
+    const { getByTestId, rerender } = render(<Select {...props} disabled />);
+
+    expect(getByTestId('clearIndicator')).toBeDisabled();
+
+    await userEvent.click(getByTestId('clearIndicator'));
+
+    expect(getByTestId('selectedItemText')).toHaveTextContent(items[0]);
+    expect(onSelectedItemChange).not.toHaveBeenCalled();
+
+    rerender(<Select {...props} />);
+
+    await userEvent.click(getByTestId('clearIndicator'));
+
+    expect(getByTestId('selectedItemText')).not.toHaveTextContent(items[0]);
+    expect(onSelectedItemChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('should prevent a custom clear indicator from changing the disabled selection', async () => {
+    const onSelectedItemChange = jest.fn();
+    const { getByRole, getByTestId } = render(
+      <Select
+        labelText={labelText}
+        items={items}
+        initialSelectedItem={items[0]}
+        disabled
+        isClearable
+        onSelectedItemChange={onSelectedItemChange}
+        components={{
+          ClearIndicator: ({ onClick }) => (
+            <button type="button" onClick={onClick}>
+              Clear selection
+            </button>
+          ),
+        }}
+      />
+    );
+
+    await userEvent.click(getByRole('button', { name: 'Clear selection' }));
+
+    expect(getByTestId('selectedItemText')).toHaveTextContent(items[0]);
+    expect(onSelectedItemChange).not.toHaveBeenCalled();
+  });
+
+  it('should allow controlled selection updates while disabled', () => {
+    const props = { labelText, items, disabled: true };
+    const { getByTestId, rerender } = render(
+      <Select {...props} selectedItem={items[0]} />
+    );
+
+    rerender(<Select {...props} selectedItem={items[1]} />);
+
+    expect(getByTestId('selectedItemText')).toHaveTextContent(items[1]);
+  });
+
   it('should allow a selection to be cleared', () => {
     const { getByTestId } = render(
       <Select

@@ -192,6 +192,10 @@ export function Select<T>(props: SelectProps<T>) {
   function defaultHandleClearIndicatorClick(event: React.SyntheticEvent) {
     event.stopPropagation();
 
+    if (disabled) {
+      return;
+    }
+
     if (toggleButtonRef.current) {
       toggleButtonRef.current.focus();
     }
@@ -273,6 +277,7 @@ export function Select<T>(props: SelectProps<T>) {
         {isClearable && selectedItem && (
           <ClearIndicator
             aria-label={clearIndicatorAriaLabel}
+            disabled={disabled}
             icon={<CloseOutlinedIcon size={theme.iconSizes.xSmall} />}
             onClick={defaultHandleClearIndicatorClick}
             isInverse={isInverse}
@@ -290,6 +295,7 @@ export function Select<T>(props: SelectProps<T>) {
 
         <ItemsList
           customComponents={customComponents}
+          disabled={disabled}
           floatingElementStyles={floatingElementStyles}
           getItemProps={getItemProps}
           getMenuProps={getMenuProps}

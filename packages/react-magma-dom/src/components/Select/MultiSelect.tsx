@@ -313,6 +313,10 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
   function defaultHandleClearIndicatorClick(event: React.SyntheticEvent) {
     event.stopPropagation();
 
+    if (disabled) {
+      return;
+    }
+
     if (toggleButtonRef.current) {
       toggleButtonRef.current.focus();
     }
@@ -450,6 +454,7 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
         <ItemsList
           aria-multiselectable="true"
           customComponents={customComponents}
+          disabled={disabled}
           floatingElementStyles={floatingElementStyles}
           getItemProps={getItemProps}
           getMenuProps={getMenuProps}

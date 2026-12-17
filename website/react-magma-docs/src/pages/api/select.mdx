@@ -140,6 +140,11 @@ export function Example() {
 
 ## Disabled
 
+Setting `disabled` disables the entire control, including an already open menu,
+clearing the value, and removing selected items in `MultiSelect`. User interaction
+cannot change the selection until the control is enabled again. Controlled values
+can still be updated by the parent.
+
 ```tsx
 import React from 'react';
 
@@ -167,7 +172,7 @@ To disable specific items in the `Select` component, add a `disabled: true` prop
 
 Disabled items cannot be selected from the menu and are skipped by keyboard highlight and navigation. If `initialHighlightedIndex` points to a `disabled` item, it will not be highlighted.
 
-A disabled item is still shown as selected when it is a preselected value — via `selectedItem`, `initialSelectedItem`, or `defaultSelectedItem` — so an existing or no-longer-available value stays visible. In `MultiSelect`, a selected disabled item can still be removed.
+A disabled item is still shown as selected when it is a preselected value — via `selectedItem`, `initialSelectedItem`, or `defaultSelectedItem` — so an existing or no-longer-available value stays visible. In `MultiSelect`, a selected disabled item can still be removed while the control is enabled.
 
 ```tsx
 import React from 'react';
