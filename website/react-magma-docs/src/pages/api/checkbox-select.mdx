@@ -594,6 +594,39 @@ text. Selection changes and the current selected count are announced to
 assistive technology. Required items expose both their selected and unavailable
 states; pair them with helper text that explains why they cannot be changed.
 
+## Custom Styles
+
+Custom styles can be passed into the Checkbox Select component. The
+`containerStyle` property applies to the outer container. Additional
+`labelStyle`, `inputStyle`, `menuStyle`, and `messageStyle` properties are
+available to style their respective elements. Please use discretion when
+adding custom styles.
+
+```tsx
+import React from 'react';
+
+import { CheckboxSelect } from 'react-magma-dom';
+
+export function Example() {
+  return (
+    <CheckboxSelect
+      containerStyle={{ marginBottom: '32px' }}
+      helperMessage="Helper message"
+      inputStyle={{ border: '2px dotted green', width: '200px' }}
+      items={[
+        { label: 'Red', value: 'red' },
+        { label: 'Blue', value: 'blue' },
+        { label: 'Green', value: 'green' },
+      ]}
+      labelStyle={{ fontStyle: 'italic' }}
+      labelText="Checkbox Select with custom styles"
+      menuStyle={{ border: '2px dotted green', width: '200px' }}
+      messageStyle={{ border: '1px solid blue' }}
+    />
+  );
+}
+```
+
 ## Checkbox Select Props
 
 <CheckboxSelectProps />
