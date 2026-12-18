@@ -7,6 +7,7 @@ import { AlertVariant } from '../AlertBase';
 import { Announce } from '../Announce';
 import { Button, ButtonSize } from '../Button';
 import { Hyperlink } from '../Hyperlink';
+import { ToastsContainer, ToastsContext } from './ToastsContainer';
 
 import { Toast } from '.';
 
@@ -167,4 +168,85 @@ export const Strict = {
     disableAutoDismiss: false,
     isInverse: false,
   },
+};
+
+// Local state keeps the other branches mounted without rerendering their Toasts.
+const LifecycleToast = React.memo(function LifecycleToast({
+  name,
+}: {
+  name: string;
+}) {
+  const [visible, setVisible] = React.useState(false);
+
+  return (
+    <div>
+      <Button
+        size={ButtonSize.small}
+        onClick={() => setVisible(current => !current)}
+      >
+        {visible ? 'Unmount' : 'Mount'} {name}
+      </Button>
+      <Announce>
+        {visible && (
+          <Toast
+            disableAutoDismiss
+            testId={`lifecycle-toast-${name.toLowerCase()}`}
+            onDismiss={() => setVisible(false)}
+          >
+            Notification {name}
+          </Toast>
+        )}
+      </Announce>
+    </div>
+  );
+});
+
+function LifecycleRegistryInspector() {
+  const { toastsArray } = React.useContext(ToastsContext);
+  const [result, setResult] = React.useState('Not inspected yet.');
+
+  function inspectRegistry() {
+    const nodes: HTMLDivElement[] = toastsArray.current;
+    const detached = nodes.filter(node => !node.isConnected).length;
+
+    // Store counts only, so the inspector does not retain removed DOM nodes.
+    setResult(`Registered: ${nodes.length}. Detached: ${detached}.`);
+  }
+
+  return (
+    <div>
+      <Button size={ButtonSize.small} onClick={inspectRegistry}>
+        Inspect registry
+      </Button>
+      <p role="status">Last inspection: {result}</p>
+    </div>
+  );
+}
+
+export const UnmountCleanup = {
+  parameters: {
+    controls: { disable: true },
+  },
+  render: () => (
+    <ToastsContainer>
+      <p>Use the Unmount buttons to remove Toasts without dismissing them.</p>
+      <ol>
+        <li>Mount A, then B. Both notifications should be visible.</li>
+        <li>
+          Unmount A. B should move to the bottom. Mount C: it should appear
+          above B, with no overlap.
+        </li>
+        <li>
+          Unmount B and C, then inspect the registry. Both counts should be
+          zero. Repeat: the next notification should start at the bottom.
+        </li>
+      </ol>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
+        <LifecycleToast name="A" />
+        <LifecycleToast name="B" />
+        <LifecycleToast name="C" />
+      </div>
+      <LifecycleRegistryInspector />
+    </ToastsContainer>
+  ),
 };
