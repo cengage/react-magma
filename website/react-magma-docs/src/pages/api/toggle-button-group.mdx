@@ -271,6 +271,8 @@ export function Example() {
 
 Use `role="radiogroup"` for a single-choice selection that should be announced as a radio group. The buttons render as radios regardless, so pair the role with `exclusive` to keep the single-select behavior consistent with the radio group semantics.
 
+Outside a toolbar, arrow keys move focus and selection between enabled buttons, wrapping at either end. Tab and Shift+Tab enter at the selected button (or the first enabled button if none is selected) and leave the group in one press. Space selects the focused button; activating a selected radio keeps it selected.
+
 ```tsx
 import React from 'react';
 
@@ -278,7 +280,12 @@ import { ToggleButton, ToggleButtonGroup } from 'react-magma-dom';
 
 export function Example() {
   return (
-    <ToggleButtonGroup role="radiogroup" exclusive value="medium">
+    <ToggleButtonGroup
+      role="radiogroup"
+      exclusive
+      value="medium"
+      aria-label="Priority"
+    >
       <ToggleButton value="low">Low</ToggleButton>
       <ToggleButton value="medium">Medium</ToggleButton>
       <ToggleButton value="high">High</ToggleButton>

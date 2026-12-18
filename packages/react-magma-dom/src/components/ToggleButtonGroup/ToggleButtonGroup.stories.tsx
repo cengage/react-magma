@@ -11,7 +11,7 @@ import {
 } from 'react-magma-icons';
 
 import { magma } from '../../theme/magma';
-import { ButtonSize } from '../Button';
+import { Button, ButtonSize } from '../Button';
 import { Container } from '../Container';
 import { ToggleButton } from '../ToggleButton';
 
@@ -223,5 +223,28 @@ export const TablistPattern = {
     enforced: true,
     exclusive: true,
     role: 'tablist',
+  },
+};
+
+export const RadioKeyboardNavigation = {
+  render: args => (
+    <>
+      <Button>Before group</Button>
+      <ToggleButtonGroup {...args}>
+        <ToggleButton value="teacher">Teacher</ToggleButton>
+        <ToggleButton value="preview" disabled>
+          Preview
+        </ToggleButton>
+        <ToggleButton value="student">Student</ToggleButton>
+      </ToggleButtonGroup>
+      <Button>After group</Button>
+    </>
+  ),
+
+  args: {
+    'aria-label': 'View mode',
+    exclusive: true,
+    role: ToggleButtonGroupRole.radiogroup,
+    value: 'student',
   },
 };

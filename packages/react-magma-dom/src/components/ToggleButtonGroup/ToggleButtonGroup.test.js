@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { render, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { transparentize } from 'polished';
 
 import { axe } from '../../../axe-helper';
@@ -278,6 +279,100 @@ describe('ToggleButtonGroup', () => {
   });
 
   describe('Role configuration', () => {
+    it('Moves focus and selection with arrow keys, wrapping and skipping disabled radios', async () => {
+      const onChange = jest.fn();
+      const onKeyDown = jest.fn();
+      const { getAllByRole } = render(
+        <ToggleButtonGroup
+          role="radiogroup"
+          exclusive
+          value="two"
+          onChange={onChange}
+          onKeyDown={onKeyDown}
+          aria-label="Options"
+        >
+          <ToggleButton value="one">One</ToggleButton>
+          <ToggleButton value="disabled" disabled>
+            Disabled
+          </ToggleButton>
+          <ToggleButton value="two">Two</ToggleButton>
+          <ToggleButton value="three">Three</ToggleButton>
+        </ToggleButtonGroup>
+      );
+      const [one, disabled, two, three] = getAllByRole('radio');
+
+      two.focus();
+
+      for (const [key, radio] of [
+        ['{ArrowRight}', three],
+        ['{ArrowDown}', one],
+        ['{ArrowLeft}', three],
+        ['{ArrowUp}', two],
+        ['{ArrowUp}', one],
+        ['{ArrowRight}', two],
+      ]) {
+        await userEvent.keyboard(key);
+
+        expect(radio).toHaveFocus();
+        expect(radio).toHaveAttribute('aria-checked', 'true');
+        expect(
+          getAllByRole('radio').filter(
+            button => button.getAttribute('aria-checked') === 'true'
+          )
+        ).toHaveLength(1);
+        expect(onChange).toHaveBeenLastCalledWith(
+          expect.anything(),
+          radio.value
+        );
+      }
+
+      onKeyDown.mockImplementationOnce(event => event.preventDefault());
+      await userEvent.keyboard('{ArrowRight}');
+      expect(two).toHaveFocus();
+      expect(two).toHaveAttribute('aria-checked', 'true');
+      expect(disabled).toHaveAttribute('aria-checked', 'false');
+      expect(onChange).toHaveBeenCalledTimes(6);
+    });
+
+    it('Uses one Tab stop and selects with Space without clearing the selected radio', async () => {
+      const { container, getAllByRole, getByText } = render(
+        <>
+          <button>Before</button>
+          <ToggleButtonGroup role="radiogroup" exclusive aria-label="Options">
+            <ToggleButton value="disabled" disabled>
+              Disabled
+            </ToggleButton>
+            <ToggleButton value="one">One</ToggleButton>
+            <ToggleButton value="two">Two</ToggleButton>
+          </ToggleButtonGroup>
+          <button>After</button>
+        </>
+      );
+      const [, one, two] = getAllByRole('radio');
+
+      await userEvent.tab();
+      await userEvent.tab();
+      expect(one).toHaveFocus();
+      expect(one).toHaveAttribute('aria-checked', 'false');
+
+      await userEvent.keyboard(' ');
+      expect(one).toHaveAttribute('aria-checked', 'true');
+      await userEvent.keyboard(' ');
+      expect(one).toHaveAttribute('aria-checked', 'true');
+
+      await userEvent.tab();
+      expect(getByText('After')).toHaveFocus();
+      await userEvent.tab({ shift: true });
+      expect(one).toHaveFocus();
+
+      await userEvent.click(two);
+      await userEvent.tab({ shift: true });
+      expect(getByText('Before')).toHaveFocus();
+      await userEvent.tab();
+      expect(two).toHaveFocus();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
     it('Defaults the container to role="group"', () => {
       const { getByTestId } = render(
         <ToggleButtonGroup testId={testId}>
