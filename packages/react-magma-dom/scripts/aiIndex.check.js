@@ -6,7 +6,10 @@ const test = require('node:test');
 const ts = require('typescript');
 
 const { build, check, write, resolveCatalog } = require('./generate-skill');
-const { loadContracts, parseContract } = require('./loadAiContracts');
+const {
+  loadDiscoveryCards,
+  parseDiscoveryCard,
+} = require('./loadDiscoveryCards');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -38,9 +41,9 @@ test('guidance uses declarations without promising complete defaults or examples
   assert.doesNotMatch(Object.values(files).join('\n'), /\]\([^)]*api\//);
 });
 
-test('contracts preserve the complete public component catalog', () => {
+test('discovery cards preserve the complete public component catalog', () => {
   const { files, problems } = build();
-  const catalog = loadContracts();
+  const catalog = loadDiscoveryCards();
   const componentNames = Object.values(catalog)
     .flatMap(entries => Object.keys(entries))
     .sort();
@@ -78,7 +81,7 @@ test('search terms reject whitespace-only entries, including mixed lists', () =>
   for (const terms of ['-    ', '- valid\n-    ', '- \t ']) {
     assert.throws(
       () =>
-        parseContract(
+        parseDiscoveryCard(
           `# Input\n\n**Category:** Forms\n**Order:** 10\n**Purpose:** A field\n\n## Search terms\n\n${terms}\n`,
           'Input.md'
         ),
@@ -102,8 +105,11 @@ test('Order places a new component between existing entries', () => {
       );
     }
 
-    assert.deepEqual(Object.keys(loadContracts(dir)), ['Actions', 'Forms']);
-    assert.deepEqual(Object.keys(loadContracts(dir).Actions), [
+    assert.deepEqual(Object.keys(loadDiscoveryCards(dir)), [
+      'Actions',
+      'Forms',
+    ]);
+    assert.deepEqual(Object.keys(loadDiscoveryCards(dir).Actions), [
       'Button',
       'IconButton',
     ]);
@@ -112,10 +118,10 @@ test('Order places a new component between existing entries', () => {
   }
 });
 
-test('malformed contracts fail before publishing guidance', () => {
+test('malformed discovery cards fail before publishing guidance', () => {
   assert.throws(
     () =>
-      parseContract(
+      parseDiscoveryCard(
         '# Other\n\n**Category:** Forms\n\n**Purpose:** A field\n',
         'Input.md'
       ),
@@ -123,7 +129,7 @@ test('malformed contracts fail before publishing guidance', () => {
   );
   assert.throws(
     () =>
-      parseContract(
+      parseDiscoveryCard(
         '# Input\n\n**Order:** 10\n\n**Purpose:** A field\n',
         'Input.md'
       ),
@@ -131,7 +137,7 @@ test('malformed contracts fail before publishing guidance', () => {
   );
   assert.throws(
     () =>
-      parseContract(
+      parseDiscoveryCard(
         '# Input\n\n**Category:** Forms\n**Order:** 10\n**Purpose:** \n\n## Search terms\n\n- input\n',
         'Input.md'
       ),
@@ -139,7 +145,7 @@ test('malformed contracts fail before publishing guidance', () => {
   );
   assert.throws(
     () =>
-      parseContract(
+      parseDiscoveryCard(
         '# Input\n\n**Category:** \n**Order:** 10\n**Purpose:** A field\n\n## Search terms\n\n- input\n',
         'Input.md'
       ),
@@ -147,7 +153,7 @@ test('malformed contracts fail before publishing guidance', () => {
   );
   assert.throws(
     () =>
-      parseContract(
+      parseDiscoveryCard(
         '# Input\n\n**Category:** Forms\n**Order:** no\n**Purpose:** A field\n\n## Search terms\n\n- input\n',
         'Input.md'
       ),
@@ -155,7 +161,7 @@ test('malformed contracts fail before publishing guidance', () => {
   );
   assert.throws(
     () =>
-      parseContract(
+      parseDiscoveryCard(
         '# Input\n\n**Category:** Froms\n**Order:** 10\n**Purpose:** A field\n\n## Search terms\n\n- input\n',
         'Input.md'
       ),
@@ -163,7 +169,7 @@ test('malformed contracts fail before publishing guidance', () => {
   );
   assert.throws(
     () =>
-      parseContract(
+      parseDiscoveryCard(
         '# Input\n\n**Category:** Forms\n**Order:** 10\n**Purpose:** A field\n',
         'Input.md'
       ),
@@ -171,14 +177,14 @@ test('malformed contracts fail before publishing guidance', () => {
   );
   assert.throws(
     () =>
-      parseContract(
+      parseDiscoveryCard(
         '# Input\n\n**Category:** Forms\n**Order:** 10\n**Purpose:** A field\n\n## Search terms\n\n- input\n\n## Use instead\n\n- date → DatePicker\n- date → NativeSelect\n',
         'Input.md'
       ),
     /duplicate Use instead need/
   );
 
-  const internal = parseContract(
+  const internal = parseDiscoveryCard(
     '# Input\n\n**Category:** Forms\n**Order:** 10\n**Purpose:** A field\n\n## Search terms\n\n- input\n\n## Internal rationale\n\nDo not publish this.\n',
     'Input.md'
   );
@@ -188,7 +194,7 @@ test('malformed contracts fail before publishing guidance', () => {
 });
 
 test('duplicate ordering fails instead of silently changing navigation', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'magma-ai-contracts-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'magma-ai-discovery-'));
 
   try {
     for (const name of ['Button', 'IconButton']) {
@@ -198,7 +204,7 @@ test('duplicate ordering fails instead of silently changing navigation', () => {
       );
     }
 
-    assert.throws(() => loadContracts(dir), /Order 10 duplicates/);
+    assert.throws(() => loadDiscoveryCards(dir), /Order 10 duplicates/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -228,8 +234,8 @@ test('catalog validation rejects duplicate coverage, missing public folders and 
   assert.match(duplicate.problems.join('\n'), /missing entry.*IconButton/);
 });
 
-test('contract examples type-check against this package source', () => {
-  const catalog = loadContracts();
+test('discovery card examples type-check against this package source', () => {
+  const catalog = loadDiscoveryCards();
   const virtualFiles = new Map();
 
   Object.values(catalog).forEach(entries => {
@@ -381,7 +387,7 @@ test('AI generation does not need dist or TypeDoc metadata', () => {
         fs.copyFileSync(path.join(source, name), path.join(target, name));
       }
     }
-    for (const name of ['generate-skill.js', 'loadAiContracts.js']) {
+    for (const name of ['generate-skill.js', 'loadDiscoveryCards.js']) {
       fs.copyFileSync(
         path.join(__dirname, name),
         path.join(pkg, 'scripts', name)

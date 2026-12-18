@@ -3,7 +3,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const { build, collectPublicApi, resolveCatalog } = require('./generate-skill');
-const { loadContracts } = require('./loadAiContracts');
+const { loadDiscoveryCards } = require('./loadDiscoveryCards');
 
 for (const [folder, cards, declaration] of [
   [
@@ -55,10 +55,10 @@ for (const [folder, cards, declaration] of [
     }
   });
 
-  test(`${folder} contracts still reject missing coverage, duplicates and unknown references`, () => {
+  test(`${folder} discovery cards still reject missing coverage, duplicates and unknown references`, () => {
     const root = path.resolve(__dirname, '../../', folder);
     const api = collectPublicApi(root);
-    const catalog = loadContracts(path.join(root, 'ai-src/contracts'));
+    const catalog = loadDiscoveryCards(path.join(root, 'ai-src/discovery'));
     const category = Object.keys(catalog)[0];
     const missing = structuredClone(catalog);
 

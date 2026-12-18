@@ -3,7 +3,7 @@
  *
  * Inputs:
  *   - public exports of src/index.ts (resolved with the TypeScript compiler)
- *   - hand-written ai-src/contracts/*.md, ai-src/skill-template.md,
+ *   - hand-written ai-src/discovery/*.md, ai-src/skill-template.md,
  *     ai-src/*.md
  *
  * Usage:
@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const ts = require('typescript');
 
-const { loadContracts } = require('./loadAiContracts');
+const { loadDiscoveryCards } = require('./loadDiscoveryCards');
 
 const PKG_ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(PKG_ROOT, 'ai');
@@ -93,7 +93,7 @@ function collectPublicApi(pkgRoot = PKG_ROOT) {
 }
 
 function loadCatalog(pkgRoot) {
-  return loadContracts(path.join(pkgRoot, 'ai-src/contracts'));
+  return loadDiscoveryCards(path.join(pkgRoot, 'ai-src/discovery'));
 }
 
 /**
@@ -111,7 +111,7 @@ function resolveCatalog(catalog, api) {
       const exports = folders.flatMap(name => {
         if (catalogFolders.has(name)) {
           problems.push(
-            `AI contracts: "${name}" is listed more than once (in "${category}" and "${catalogFolders.get(name)}")`
+            `AI discovery cards: "${name}" is listed more than once (in "${category}" and "${catalogFolders.get(name)}")`
           );
         } else {
           catalogFolders.set(name, category);
@@ -119,7 +119,7 @@ function resolveCatalog(catalog, api) {
 
         if (!api.components[name]) {
           problems.push(
-            `AI contracts: "${name}" has no public value exports in src/index.ts`
+            `AI discovery cards: "${name}" has no public value exports in src/index.ts`
           );
 
           return [];
@@ -130,13 +130,15 @@ function resolveCatalog(catalog, api) {
       });
 
       if (!entry.purpose || !entry.keywords || !entry.keywords.length) {
-        problems.push(`AI contract: "${folder}" needs purpose and keywords`);
+        problems.push(
+          `AI discovery card: "${folder}" needs purpose and keywords`
+        );
       }
 
       Object.entries(entry.useInstead || {}).forEach(([need, component]) => {
         if (!api.components[component]) {
           problems.push(
-            `AI contract: "${folder}" useInstead for "${need}" references unknown component "${component}"`
+            `AI discovery card: "${folder}" useInstead for "${need}" references unknown component "${component}"`
           );
         }
       });
@@ -159,7 +161,7 @@ function resolveCatalog(catalog, api) {
 
   missing.forEach(folder => {
     problems.push(
-      `AI contract: missing entry for exported component folder "${folder}"`
+      `AI discovery card: missing entry for exported component folder "${folder}"`
     );
   });
 

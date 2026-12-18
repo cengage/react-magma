@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const CONTRACTS_DIR = path.resolve(__dirname, '../ai-src/contracts');
+const DISCOVERY_DIR = path.resolve(__dirname, '../ai-src/discovery');
 const CATEGORIES = new Set([
   'Actions',
   'Forms',
@@ -36,7 +36,7 @@ function parseList(lines, file, section) {
     });
 }
 
-function parseContract(content, file) {
+function parseDiscoveryCard(content, file) {
   const lines = content.replace(/\r\n/g, '\n').split('\n');
   const title = lines[0].match(/^# ([A-Za-z][A-Za-z0-9]*)$/);
 
@@ -134,23 +134,23 @@ function parseContract(content, file) {
   };
 }
 
-function loadContracts(contractsDir = CONTRACTS_DIR) {
+function loadDiscoveryCards(discoveryDir = DISCOVERY_DIR) {
   const catalog = {};
   const orders = new Map();
-  const contracts = fs
-    .readdirSync(contractsDir)
+  const cards = fs
+    .readdirSync(discoveryDir)
     .filter(file => file.endsWith('.md'))
     .map(file => ({
       file,
-      contract: parseContract(
-        fs.readFileSync(path.join(contractsDir, file), 'utf8'),
+      card: parseDiscoveryCard(
+        fs.readFileSync(path.join(discoveryDir, file), 'utf8'),
         file
       ),
     }))
-    .sort((a, b) => a.contract.order - b.contract.order);
+    .sort((a, b) => a.card.order - b.card.order);
 
-  contracts.forEach(({ file, contract }) => {
-    const { id, category, order, ...entry } = contract;
+  cards.forEach(({ file, card }) => {
+    const { id, category, order, ...entry } = card;
 
     if (orders.has(order)) {
       throw new Error(
@@ -165,4 +165,4 @@ function loadContracts(contractsDir = CONTRACTS_DIR) {
   return catalog;
 }
 
-module.exports = { loadContracts, parseContract };
+module.exports = { loadDiscoveryCards, parseDiscoveryCard };
