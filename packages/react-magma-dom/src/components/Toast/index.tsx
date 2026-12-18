@@ -78,6 +78,129 @@ const ToastWrapper = styled.div<{
 const DEFAULT_TOAST_DURATION = 5000;
 const TOAST_HEIGHT = 65;
 
+interface ToastRegistry {
+  current: HTMLDivElement[];
+}
+
+type UpdateToastPosition = () => void;
+
+const toastPositionSubscribers = new WeakMap<
+  ToastRegistry,
+  Set<UpdateToastPosition>
+>();
+
+function subscribeToToastPositions(
+  registry: ToastRegistry,
+  updatePosition: UpdateToastPosition
+) {
+  const subscribers =
+    toastPositionSubscribers.get(registry) || new Set<UpdateToastPosition>();
+
+  toastPositionSubscribers.set(registry, subscribers);
+  subscribers.add(updatePosition);
+
+  return () => {
+    subscribers.delete(updatePosition);
+    if (subscribers.size === 0) {
+      toastPositionSubscribers.delete(registry);
+    }
+  };
+}
+
+function unregisterToast(
+  registry: ToastRegistry,
+  toastElement: HTMLDivElement | null | undefined
+) {
+  if (!toastElement || !registry.current.includes(toastElement)) return;
+
+  registry.current = registry.current.filter(toast => toast !== toastElement);
+
+  const subscribers = toastPositionSubscribers.get(registry);
+
+  if (subscribers) {
+    Array.from(subscribers).forEach(updatePosition => updatePosition());
+  }
+}
+
+interface ToastPositionerProps {
+  bottomOffsetForContainer?: number;
+  children: React.ReactNode;
+  containerElement: React.RefObject<HTMLDivElement>;
+  onMouseEnter: React.MouseEventHandler<HTMLDivElement>;
+  onMouseLeave: React.MouseEventHandler<HTMLDivElement>;
+  style?: React.CSSProperties;
+  testId?: string;
+  toastsArray: ToastRegistry;
+}
+
+function ToastPositioner({
+  bottomOffsetForContainer,
+  children,
+  containerElement,
+  onMouseEnter,
+  onMouseLeave,
+  style,
+  testId,
+  toastsArray,
+}: ToastPositionerProps) {
+  const [bottomOffsetForToast, updateBottomOffsetForToast] = React.useState(0);
+  const calculateAndSetBottomOffsetForToast = React.useCallback(() => {
+    const toastElement = containerElement.current;
+
+    if (!toastsArray || !toastElement) return;
+
+    const index = toastsArray.current.indexOf(toastElement);
+
+    if (index >= 0) {
+      updateBottomOffsetForToast(index * TOAST_HEIGHT);
+    }
+  }, [containerElement, toastsArray]);
+
+  React.useEffect(() => {
+    const toastElement = containerElement.current;
+
+    if (!toastsArray || !toastElement) return;
+
+    let active = true;
+
+    const unsubscribe = subscribeToToastPositions(toastsArray, () => {
+      if (active && containerElement.current === toastElement) {
+        calculateAndSetBottomOffsetForToast();
+      }
+    });
+
+    if (!toastsArray.current.includes(toastElement)) {
+      toastsArray.current = toastsArray.current.concat([toastElement]);
+    }
+    calculateAndSetBottomOffsetForToast();
+
+    return () => {
+      active = false;
+      unsubscribe();
+      unregisterToast(toastsArray, toastElement);
+    };
+  }, [calculateAndSetBottomOffsetForToast, containerElement, toastsArray]);
+
+  // Read the current registry after rendering without retaining an old array
+  // of peer DOM nodes in effect dependencies. Position updates stay local so
+  // they do not rerender Toast's timer logic or its AlertBase child.
+  React.useEffect(calculateAndSetBottomOffsetForToast);
+
+  return (
+    <ToastWrapper
+      bottomOffsetForToast={bottomOffsetForToast}
+      bottomOffsetForContainer={bottomOffsetForContainer}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      ref={containerElement}
+      style={style}
+      data-testid={testId}
+    >
+      {children}
+    </ToastWrapper>
+  );
+}
+
 export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
   (props, ref) => {
     const timerAutoHide = React.useRef<NodeJS.Timeout | null>(null);
@@ -111,13 +234,14 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
 
     function dismissToast() {
       if (!mountedRef.current) return;
+
+      const toastElement = containerElement.current;
+
       setIsDismissed(true);
 
       setTimeout(() => {
         if (toastsArray.current) {
-          toastsArray.current = toastsArray.current.filter(
-            toastId => toastId !== containerElement.current
-          );
+          unregisterToast(toastsArray, toastElement);
         }
       }, 0);
     }
@@ -182,17 +306,6 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
       }
     }
 
-    function calculateAndSetBottomOffsetForToast() {
-      updateBottomOffsetForToast(
-        typeof toastsArray.current[0] === 'undefined'
-          ? 0
-          : toastsArray.current.indexOf(containerElement.current) * TOAST_HEIGHT
-      );
-    }
-
-    const [bottomOffsetForToast, updateBottomOffsetForToast] =
-      React.useState(0);
-
     React.useEffect(() => {
       mountedRef.current = true;
       lastFocus.current = document.activeElement as HTMLElement;
@@ -224,31 +337,15 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
       }
     }, []);
 
-    React.useEffect(() => {
-      if (toastsArray) {
-        toastsArray.current = toastsArray.current.includes(
-          containerElement.current
-        )
-          ? toastsArray.current
-          : toastsArray.current.concat([containerElement.current]);
-
-        calculateAndSetBottomOffsetForToast();
-      }
-    }, []);
-
-    React.useEffect(() => {
-      calculateAndSetBottomOffsetForToast();
-    }, [toastsArray.current]);
-
     return (
-      <ToastWrapper
-        bottomOffsetForToast={bottomOffsetForToast}
+      <ToastPositioner
         bottomOffsetForContainer={bottomOffset}
+        containerElement={containerElement}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        ref={containerElement}
         style={containerStyle}
-        data-testid={testId}
+        testId={testId}
+        toastsArray={toastsArray}
       >
         <AlertBase
           {...other}
@@ -267,7 +364,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
         >
           {children}
         </AlertBase>
-      </ToastWrapper>
+      </ToastPositioner>
     );
   }
 );
