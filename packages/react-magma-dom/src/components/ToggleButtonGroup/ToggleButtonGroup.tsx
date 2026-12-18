@@ -146,6 +146,7 @@ export const ToggleButtonGroup = React.forwardRef<
     isInverse,
     noSpace,
     onChange,
+    onKeyDown,
     role = ToggleButtonGroupRole.group,
     size,
     value,
@@ -153,6 +154,7 @@ export const ToggleButtonGroup = React.forwardRef<
     ...rest
   } = props;
   const theme = React.useContext(ThemeContext);
+  const isRadioGroup = role === ToggleButtonGroupRole.radiogroup;
 
   const defaultSelectedValues = value ? [value] : [];
 
@@ -173,7 +175,7 @@ export const ToggleButtonGroup = React.forwardRef<
     const oneBtnSelected = selectedValues.length === 1;
     const newValueAlreadySelected = selectedValues.includes(newSelectedValue);
 
-    if (enforced) {
+    if (enforced || (isRadioGroup && exclusive)) {
       if (exclusive) {
         // enforced and exclusive
         if (!newValueAlreadySelected) {
@@ -212,6 +214,55 @@ export const ToggleButtonGroup = React.forwardRef<
       props.onChange(event, newSelectedValue);
   }
 
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    onKeyDown?.(event);
+
+    if (
+      !isRadioGroup ||
+      event.defaultPrevented ||
+      event.currentTarget.closest('[role="toolbar"]')
+    ) {
+      return;
+    }
+
+    const direction =
+      event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        ? 1
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+          ? -1
+          : 0;
+    const buttons = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>(
+        '[role="radio"]:not(:disabled)'
+      )
+    );
+    const index = buttons.indexOf(event.target as HTMLButtonElement);
+
+    if (!direction || index < 0) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const next = buttons[(index + direction + buttons.length) % buttons.length];
+
+    next.focus();
+    if (next.getAttribute('aria-checked') !== 'true') {
+      next.click();
+    }
+  }
+
+  const enabledButtons = React.Children.toArray(children).filter(
+    (child): child is React.ReactElement<ToggleButtonProps> =>
+      React.isValidElement<ToggleButtonProps>(child) &&
+      child.type === ToggleButton &&
+      !child.props.disabled &&
+      !child.props.isLoading
+  );
+  const tabStop =
+    enabledButtons.find(child => selectedValues.includes(child.props.value)) ||
+    enabledButtons[0];
+
   const ToggleButtons = React.Children.map(children, (child, index) => {
     const item = child as React.ReactElement<
       React.PropsWithChildren<ToggleButtonProps>
@@ -221,6 +272,11 @@ export const ToggleButtonGroup = React.forwardRef<
       return React.cloneElement(item, {
         key: index,
         isChecked: selectedValues.includes(item.props.value?.toString()),
+        ...(isRadioGroup && {
+          tabIndex:
+            item.props.tabIndex ??
+            (item.props.value === tabStop?.props.value ? 0 : -1),
+        }),
       });
     }
 
@@ -235,6 +291,7 @@ export const ToggleButtonGroup = React.forwardRef<
       color={ButtonColor.secondary}
       isInverse={isInverse}
       noSpace={noSpace}
+      onKeyDown={handleKeyDown}
       ref={ref}
       role={role}
       size={size}
