@@ -1,5 +1,11 @@
 # react-magma-dom
 
+## 6.1.1-v6-next.7
+
+### Patch Changes
+
+- f7dabc4: fix(Combobox, MultiCombobox): Disable options in open `Combobox` and `MultiCombobox` lists when the field becomes disabled.
+
 ## 6.1.1-v6-next.6
 
 ### Patch Changes
