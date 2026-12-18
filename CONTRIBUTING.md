@@ -23,3 +23,6 @@ The react-magma team welcomes your suggestions and contributions. This project w
 ## Communication
 Communicate often. Make sure you are giving progress updates for any PR. With more communication we can catch things earlier and help you develop using the conventions and practices that we have built in. This will also ensure a much faster PR approval if we are on the same page the whole time.
 
+## AI component discovery metadata
+
+Update semantic metadata in the owning package's `ai-src/discovery/<Component>.md`: `packages/react-magma-dom`, `packages/charts`, or `packages/dropzone`. Keep purpose, search terms, alternatives, examples, and `Order` there. These discovery cards are temporary semantic sources until replaced by agreed SDD sources. Shared validation and navigation generation live in `packages/react-magma-dom/scripts/`; category names are registered in `loadDiscoveryCards.js`. Public exports and declaration links come from TypeScript and package manifests. Technical API details stay in published `.d.ts` files and JSDoc; do not copy prop lists into discovery cards. Run `npm run generate-ai --workspace=react-magma-dom` and `npm run check-ai --workspace=react-magma-dom`, then inspect the central `packages/react-magma-dom/ai/` output. Charts and dropzone contribute discovery cards to that guide and do not generate or publish separate guides.

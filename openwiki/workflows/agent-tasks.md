@@ -13,7 +13,7 @@ configuration before reusing a command from another release track.
 | Fix component behavior | Component implementation, local hook/context, colocated tests             | Reproduce the reported interaction; cover the failing case and unchanged neighboring behavior. Check the story and API page for documented behavior.                                                                                   |
 | Add an optional prop   | Props/JSDoc, defaults, component barrel and `src/index.ts`                | Preserve behavior when omitted; check context precedence, controlled/uncontrolled state and refs. Add focused tests, a story/example and API documentation. Dropzone props are copied into `api/dropzone.mdx` manually.                |
 | Refactor shared code   | Hook/helper and its references, found with `rg` in the affected packages  | Preserve callback timing/payloads, ref targets, focus, DOM hooks and context semantics. Check direct consumers and dependent-package integration.                                                                                      |
-| Add a component        | One comparable public component, `scripts/plopfile.ts`, `plop-templates/` | Use `npm run plop`; review generated names, imports, exports and placeholders. Complete behavior, refs, theme/inverse/i18n, meaningful tests, stories, API docs and changeset. Update the consumer AI catalog when that track has one. |
+| Add a component        | One comparable public component, `scripts/plopfile.ts`, `plop-templates/` | Use `npm run plop`; review generated names, imports, exports and placeholders. Complete behavior, refs, theme/inverse/i18n, meaningful tests, stories, API docs and changeset. After `npm run plop`, manually create `ai-src/discovery/<Component>.md` in the owning package on tracks with this directory; plop does not generate it. See [card format](../../CONTRIBUTING.md#ai-component-discovery-metadata). |
 | Change docs or tooling | Exact page/config, its examples and referenced script                     | Keep public API examples aligned with source and generated prop metadata. Follow the existing MDX frontmatter/layout. Check the relevant build and package ownership.                                                                  |
 
 Architecture: [core](../architecture/component-library.md),
@@ -88,9 +88,11 @@ publish directories. Inspect each package's `files` field before adding nested
 instructions: Charts and Dropzone publish `src` as well as `dist`.
 
 On tracks containing `packages/react-magma-dom/ai-src/`, change the sources there,
-not generated `ai/`. Component additions also need an entry in
-`ai-src/component-catalog.js`; generation derives public exports from the package
-barrels. Run the available `generate-ai` and `check-ai` scripts for that track.
+not generated `ai/`. Component additions also need a discovery card at
+`ai-src/discovery/<Component>.md` in the owning package; see the
+[card format](../../CONTRIBUTING.md#ai-component-discovery-metadata).
+Generation derives public exports from the package barrels. Run the available
+`generate-ai` and `check-ai` scripts for that track.
 Consumer guidance describes using the installed library and must not acquire
 repository-only branching, changeset or release instructions.
 
