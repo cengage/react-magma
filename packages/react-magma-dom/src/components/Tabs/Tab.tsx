@@ -187,7 +187,9 @@ function getTabAlignItems(props) {
   }
 
   if (props.hasInlineIcon) {
-    return 'flex-start';
+    return props.orientation === TabsOrientation.vertical
+      ? 'flex-start'
+      : 'center';
   }
 
   return props.orientation === TabsOrientation.vertical

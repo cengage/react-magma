@@ -316,7 +316,7 @@ describe('Tab', () => {
       `0 ${magma.spaceScale.spacing04} 0 0`
     );
     expect(getByTestId(testId)).not.toHaveStyleRule('flex-direction', 'column');
-    expect(getByTestId(testId)).toHaveStyleRule('align-items', 'flex-start');
+    expect(getByTestId(testId)).toHaveStyleRule('align-items', 'center');
     expect(getByTestId(testId)).toHaveStyleRule(
       'justify-content',
       'flex-start'
@@ -391,7 +391,7 @@ it('should show icon in right position', () => {
     `0 0 0 ${magma.spaceScale.spacing04}`
   );
   expect(getByTestId(testId)).toHaveStyleRule('flex-direction', 'row-reverse');
-  expect(getByTestId(testId)).toHaveStyleRule('align-items', 'flex-start');
+  expect(getByTestId(testId)).toHaveStyleRule('align-items', 'center');
   expect(getByTestId(testId)).toHaveStyleRule(
     'justify-content',
     'space-between'
