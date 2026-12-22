@@ -6,12 +6,19 @@ import { Tab } from './Tab';
 import { TabPanel } from './TabPanel';
 import { TabPanelsContainer } from './TabPanelsContainer';
 import { TabsContainer, TabsContainerContext } from './TabsContainer';
+import { tabsFitFullWidth } from './utils';
 import { axe } from '../../../axe-helper';
 import { magma } from '../../theme/magma';
 
 import { Tabs } from '.';
 
 describe('Tabs', () => {
+  it('should determine whether every tab can fit at an equal width', () => {
+    expect(tabsFitFullWidth(602, [100, 200, 150], 1)).toBe(true);
+    expect(tabsFitFullWidth(600, [100, 200, 150], 1)).toBe(false);
+    expect(tabsFitFullWidth(300, [], 1)).toBe(true);
+  });
+
   it('should correctly apply the testId', () => {
     const testId = 'test-id';
 
@@ -40,12 +47,15 @@ describe('Tabs', () => {
     expect(getByText('Tab 2')).toBeInTheDocument();
     expect(getByText('Tab 1')).toHaveStyleRule(
       'padding',
-      `0 ${magma.spaceScale.spacing03}`
+      `${magma.spaceScale.spacing04} ${magma.spaceScale.spacing05}`
     );
-    expect(getByText('Tab 1')).toHaveStyleRule('height', '40px');
+    expect(getByText('Tab 1')).toHaveStyleRule('height', 'auto');
+    expect(getByText('Tab 1')).toHaveStyleRule('align-items', 'flex-start');
+    expect(getByText('Tab 1')).toHaveStyleRule('justify-content', 'flex-start');
+    expect(getByText('Tab 1')).toHaveStyleRule('text-align', 'left');
     expect(container.querySelector("[role='tablist']")).toHaveStyleRule(
       'gap',
-      '8px'
+      '1px'
     );
   });
 
@@ -156,6 +166,10 @@ describe('Tabs', () => {
       'gap',
       '1px'
     );
+    expect(container.querySelector("[role='tablist']")).toHaveStyleRule(
+      'width',
+      '100%'
+    );
     expect(getByTestId('tabsWrapper')).toHaveStyleRule('padding-left', '1px');
     expect(getByTestId('tabsWrapper')).toHaveStyleRule('margin-left', '-1px');
     expect(getAllByTestId('tabContainer')[0]).toHaveStyleRule('height', 'auto');
@@ -165,7 +179,58 @@ describe('Tabs', () => {
     );
     expect(getByText('Tab 1')).toHaveStyleRule(
       'padding',
-      `${magma.spaceScale.spacing03} ${magma.spaceScale.spacing05}`
+      `${magma.spaceScale.spacing04} ${magma.spaceScale.spacing05}`
+    );
+  });
+
+  it('should optionally render dividers between vertical tabs', () => {
+    const { container, rerender } = render(
+      <Tabs hasTabDividers orientation="vertical">
+        <Tab>Tab 1</Tab>
+        <Tab>Tab 2</Tab>
+      </Tabs>
+    );
+
+    expect(container.querySelector("[role='tablist']")).toHaveStyleRule(
+      'gap',
+      '0'
+    );
+    expect(container.querySelector("[role='tablist']")).toHaveStyleRule(
+      'border-bottom',
+      `1px solid ${magma.colors.neutral200}`,
+      { target: '>li:not(:last-of-type)' }
+    );
+
+    rerender(
+      <Tabs hasTabDividers isInverse orientation="vertical">
+        <Tab>Tab 1</Tab>
+        <Tab>Tab 2</Tab>
+      </Tabs>
+    );
+
+    expect(container.querySelector("[role='tablist']")).toHaveStyleRule(
+      'border-bottom',
+      `1px solid ${magma.colors.neutral800}`,
+      { target: '>li:not(:last-of-type)' }
+    );
+  });
+
+  it('should ignore tab dividers in horizontal tabs', () => {
+    const { container } = render(
+      <Tabs hasTabDividers orientation="horizontal">
+        <Tab>Tab 1</Tab>
+        <Tab>Tab 2</Tab>
+      </Tabs>
+    );
+
+    expect(container.querySelector("[role='tablist']")).toHaveStyleRule(
+      'gap',
+      '1px'
+    );
+    expect(container.querySelector("[role='tablist']")).not.toHaveStyleRule(
+      'border-bottom',
+      expect.anything(),
+      { target: '>li:not(:last-of-type)' }
     );
   });
 
@@ -223,6 +288,16 @@ describe('Tabs', () => {
     expect(getByTestId('buttonPrev')).toBeDefined();
     expect(getByTestId('buttonPrev')).toHaveStyleRule('width', '40px');
     expect(getByTestId('buttonNext')).toHaveStyleRule('width', '40px');
+    expect(getByTestId('buttonPrev')).toHaveStyleRule('bottom', '-1px');
+    expect(getByTestId('buttonNext')).toHaveStyleRule('bottom', '-1px');
+    expect(getByTestId('buttonPrev')).toHaveStyleRule(
+      'border-bottom',
+      `1px solid ${magma.colors.neutral200}`
+    );
+    expect(getByTestId('buttonNext')).toHaveStyleRule(
+      'border-bottom',
+      `1px solid ${magma.colors.neutral200}`
+    );
     expect(getByTestId('buttonPrev')).toHaveStyleRule(
       'color',
       magma.colors.brand.navy
@@ -260,7 +335,7 @@ describe('Tabs', () => {
   });
 
   it('should size vertical scroll buttons to 40 pixels high', () => {
-    const { getByTestId } = render(
+    const { getByTestId, rerender } = render(
       <Tabs orientation="vertical">
         <Tab>Tab 1</Tab>
       </Tabs>
@@ -268,8 +343,24 @@ describe('Tabs', () => {
 
     expect(getByTestId('buttonPrev')).toHaveStyleRule('height', '40px');
     expect(getByTestId('buttonNext')).toHaveStyleRule('height', '40px');
-    expect(getByTestId('buttonPrev')).toHaveStyleRule('width', '100%');
-    expect(getByTestId('buttonNext')).toHaveStyleRule('width', '100%');
+    expect(getByTestId('buttonPrev')).toHaveStyleRule(
+      'width',
+      'calc(100% + 1px)'
+    );
+    expect(getByTestId('buttonNext')).toHaveStyleRule(
+      'width',
+      'calc(100% + 1px)'
+    );
+    expect(getByTestId('buttonPrev')).toHaveStyleRule('left', '-1px');
+    expect(getByTestId('buttonNext')).toHaveStyleRule('left', '-1px');
+    expect(getByTestId('buttonPrev')).toHaveStyleRule(
+      'border-left',
+      `1px solid ${magma.colors.neutral200}`
+    );
+    expect(getByTestId('buttonNext')).toHaveStyleRule(
+      'border-left',
+      `1px solid ${magma.colors.neutral200}`
+    );
     expect(getByTestId('buttonPrev')).toHaveStyleRule(
       'border-bottom',
       `1px solid ${magma.colors.neutral200}`
@@ -279,7 +370,29 @@ describe('Tabs', () => {
       'border-top',
       `1px solid ${magma.colors.neutral200}`
     );
-    expect(getByTestId('buttonNext')).toHaveStyleRule('border-left', '0');
+    expect(getByTestId('buttonNext')).toHaveStyleRule(
+      'border-left',
+      `1px solid ${magma.colors.neutral200}`
+    );
+
+    rerender(
+      <Tabs borderPosition="right" orientation="vertical">
+        <Tab>Tab 1</Tab>
+      </Tabs>
+    );
+
+    expect(getByTestId('buttonPrev')).toHaveStyleRule('left', '0');
+    expect(getByTestId('buttonNext')).toHaveStyleRule('left', '0');
+    expect(getByTestId('buttonPrev')).toHaveStyleRule('right', '-1px');
+    expect(getByTestId('buttonNext')).toHaveStyleRule('right', '-1px');
+    expect(getByTestId('buttonPrev')).toHaveStyleRule(
+      'border-right',
+      `1px solid ${magma.colors.neutral200}`
+    );
+    expect(getByTestId('buttonNext')).toHaveStyleRule(
+      'border-right',
+      `1px solid ${magma.colors.neutral200}`
+    );
   });
 
   it('should render tabs with textTransform prop', () => {
@@ -414,6 +527,11 @@ describe('Tabs', () => {
       'background',
       magma.colors.neutral500,
       { target: ':after' }
+    );
+    expect(getByText('Tab 2').parentElement).toHaveStyleRule(
+      'background-color',
+      magma.colors.neutral150,
+      { target: ':hover' }
     );
     expect(getByText('Tab 2').parentElement).toHaveStyleRule('opacity', '1', {
       target: ':hover:after',

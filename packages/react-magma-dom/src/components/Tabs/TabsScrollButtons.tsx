@@ -17,6 +17,7 @@ import { ThemeContext } from '../../theme/ThemeContext';
 export interface ScrollButtonProps
   extends React.HTMLAttributes<HTMLButtonElement> {
   backgroundColor?: string;
+  borderPosition?: 'bottom' | 'left' | 'right' | 'top';
   buttonVisible?: boolean;
   isInverse?: boolean;
   orientation?: TabsOrientation;
@@ -26,6 +27,14 @@ export interface ScrollButtonProps
 const StyledScrollButton = styled.button<ScrollButtonProps>`
   align-items: center;
   border: 0;
+  border-bottom: ${props =>
+    props.orientation === 'vertical'
+      ? 0
+      : `1px solid ${
+          props.isInverse
+            ? props.theme.colors.neutral800
+            : props.theme.colors.neutral200
+        }`};
   box-sizing: border-box;
   color: ${props =>
     props.isInverse
@@ -39,7 +48,7 @@ const StyledScrollButton = styled.button<ScrollButtonProps>`
   -webkit-appearance: none;
   z-index: 2;
 
-  bottom: 0;
+  bottom: ${props => (props.orientation === 'vertical' ? '0' : '-1px')};
   top: 0;
   width: 40px;
 
@@ -57,10 +66,8 @@ const StyledScrollButton = styled.button<ScrollButtonProps>`
   ${props =>
     props.orientation === 'vertical' &&
     css`
-      left: 0;
       height: 40px;
-      right: 0;
-      width: 100%;
+      width: calc(100% + 1px);
     `}
 `;
 
@@ -83,8 +90,23 @@ const StyledButtonPrev = styled(StyledScrollButton)<ScrollButtonProps>`
         ${props.isInverse
           ? props.theme.colors.neutral800
           : props.theme.colors.neutral200};
-      border-right: 0;
+      border-left: ${props.borderPosition === 'right'
+        ? 0
+        : `1px solid ${
+            props.isInverse
+              ? props.theme.colors.neutral800
+              : props.theme.colors.neutral200
+          }`};
+      border-right: ${props.borderPosition === 'right'
+        ? `1px solid ${
+            props.isInverse
+              ? props.theme.colors.neutral800
+              : props.theme.colors.neutral200
+          }`
+        : 0};
       bottom: auto;
+      left: ${props.borderPosition === 'right' ? '0' : '-1px'};
+      right: ${props.borderPosition === 'right' ? '-1px' : '0'};
     `}
 `;
 
@@ -103,11 +125,26 @@ const StyledButtonNext = styled(StyledScrollButton)<ScrollButtonProps>`
   ${props =>
     props.orientation === 'vertical' &&
     css`
-      border-left: 0;
+      border-left: ${props.borderPosition === 'right'
+        ? 0
+        : `1px solid ${
+            props.isInverse
+              ? props.theme.colors.neutral800
+              : props.theme.colors.neutral200
+          }`};
+      border-right: ${props.borderPosition === 'right'
+        ? `1px solid ${
+            props.isInverse
+              ? props.theme.colors.neutral800
+              : props.theme.colors.neutral200
+          }`
+        : 0};
       border-top: 1px solid
         ${props.isInverse
           ? props.theme.colors.neutral800
           : props.theme.colors.neutral200};
+      left: ${props.borderPosition === 'right' ? '0' : '-1px'};
+      right: ${props.borderPosition === 'right' ? '-1px' : '0'};
       top: auto;
     `}
 `;
@@ -123,6 +160,7 @@ export const ButtonPrev = React.forwardRef<
     <StyledButtonPrev
       aria-label={i18n.tabs.previousButtonLabel}
       backgroundColor={props.backgroundColor}
+      borderPosition={props.borderPosition}
       buttonVisible={props.buttonVisible}
       data-testid="buttonPrev"
       isInverse={props.isInverse}
@@ -151,6 +189,7 @@ export const ButtonNext = React.forwardRef<
     <StyledButtonNext
       aria-label={i18n.tabs.nextButtonLabel}
       backgroundColor={props.backgroundColor}
+      borderPosition={props.borderPosition}
       buttonVisible={props.buttonVisible}
       data-testid="buttonNext"
       isInverse={props.isInverse}

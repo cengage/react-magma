@@ -47,6 +47,48 @@ describe('Tab', () => {
     expect(getByText('Test')).toBeInTheDocument();
   });
 
+  it('should render secondary labels only when enabled for all tabs', () => {
+    const { getByText, queryByText, rerender } = render(
+      <Tabs>
+        <Tab secondaryLabel="Secondary text">Primary text</Tab>
+      </Tabs>
+    );
+
+    expect(getByText('Primary text')).toBeInTheDocument();
+    expect(queryByText('Secondary text')).not.toBeInTheDocument();
+
+    rerender(
+      <Tabs hasSecondaryLabel>
+        <Tab secondaryLabel="Secondary text">Primary text</Tab>
+      </Tabs>
+    );
+
+    expect(getByText('Secondary text')).toBeInTheDocument();
+  });
+
+  it('should render an active secondary label with x-small body styles', () => {
+    const { getByText } = render(
+      <TabsContainer activeIndex={0}>
+        <Tabs hasSecondaryLabel>
+          <Tab secondaryLabel="Secondary text">Primary text</Tab>
+        </Tabs>
+      </TabsContainer>
+    );
+
+    const secondaryLabel = getByText('Secondary text');
+
+    expect(secondaryLabel).toHaveStyleRule(
+      'font-size',
+      magma.typeScale.size01.fontSize
+    );
+    expect(secondaryLabel).toHaveStyleRule(
+      'line-height',
+      magma.typeScale.size01.lineHeight
+    );
+    expect(secondaryLabel).toHaveStyleRule('font-weight', '400');
+    expect(secondaryLabel).toHaveStyleRule('color', magma.colors.neutral800);
+  });
+
   it('should have aria-selected attribute if tab is active', () => {
     const testId = 'testId';
     const { getByTestId, rerender } = render(
@@ -121,6 +163,32 @@ describe('Tab', () => {
     expect(container.querySelector('span')).toBeInTheDocument();
   });
 
+  it('should render the active icon only for the selected tab', () => {
+    const { getByTestId, queryByTestId } = render(
+      <TabsContainer activeIndex={0}>
+        <Tabs>
+          <Tab
+            activeIcon={<CheckIcon testId="first-active-icon" />}
+            icon={<CheckIcon testId="first-inactive-icon" />}
+          >
+            First tab
+          </Tab>
+          <Tab
+            activeIcon={<CheckIcon testId="second-active-icon" />}
+            icon={<CheckIcon testId="second-inactive-icon" />}
+          >
+            Second tab
+          </Tab>
+        </Tabs>
+      </TabsContainer>
+    );
+
+    expect(getByTestId('first-active-icon')).toBeInTheDocument();
+    expect(queryByTestId('first-inactive-icon')).not.toBeInTheDocument();
+    expect(getByTestId('second-inactive-icon')).toBeInTheDocument();
+    expect(queryByTestId('second-active-icon')).not.toBeInTheDocument();
+  });
+
   it('should render an icon only tab', () => {
     const icon = <CheckIcon testId="icon" />;
     const { getByTestId } = render(
@@ -180,7 +248,7 @@ describe('Tab', () => {
     expect(getByTestId(testId)).toHaveStyleRule('min-height', '40px');
     expect(getByTestId(testId)).toHaveStyleRule(
       'padding',
-      `${magma.spaceScale.spacing03} ${magma.spaceScale.spacing05}`
+      `${magma.spaceScale.spacing04} ${magma.spaceScale.spacing05}`
     );
     expect(getByTestId(testId)).toHaveStyleRule('text-align', 'left');
     expect(getByTestId(testId)).toHaveStyleRule('width', '100%');
@@ -224,12 +292,15 @@ describe('Tab', () => {
       </Tabs>
     );
     expect(container.querySelector('svg')).toBeInTheDocument();
-    expect(container.querySelector('span')).toHaveStyleRule(
-      'margin',
-      `0 0 ${magma.spaceScale.spacing02}`
+    expect(container.querySelector('span')).toHaveStyleRule('margin', '0');
+    expect(getByTestId(testId)).toHaveStyleRule(
+      'gap',
+      magma.spaceScale.spacing02
     );
     expect(getByTestId(testId)).toHaveStyleRule('flex-direction', 'column');
     expect(getByTestId(testId)).toHaveStyleRule('align-items', 'center');
+    expect(getByTestId(testId)).toHaveStyleRule('justify-content', 'center');
+    expect(getByTestId(testId)).toHaveStyleRule('text-align', 'center');
     expect(getByTestId(testId)).toHaveStyleRule('height', 'auto');
 
     rerender(
@@ -242,13 +313,19 @@ describe('Tab', () => {
 
     expect(container.querySelector('span')).toHaveStyleRule(
       'margin',
-      `0 ${magma.spaceScale.spacing03} 0 0`
+      `0 ${magma.spaceScale.spacing04} 0 0`
     );
     expect(getByTestId(testId)).not.toHaveStyleRule('flex-direction', 'column');
-    expect(getByTestId(testId)).toHaveStyleRule('height', '40px');
+    expect(getByTestId(testId)).toHaveStyleRule('align-items', 'center');
+    expect(getByTestId(testId)).toHaveStyleRule(
+      'justify-content',
+      'flex-start'
+    );
+    expect(getByTestId(testId)).toHaveStyleRule('text-align', 'left');
+    expect(getByTestId(testId)).toHaveStyleRule('height', 'auto');
     expect(getByTestId(testId)).toHaveStyleRule(
       'padding',
-      `0 ${magma.spaceScale.spacing03}`
+      `${magma.spaceScale.spacing04} ${magma.spaceScale.spacing05}`
     );
   });
 
@@ -266,10 +343,10 @@ describe('Tab', () => {
 
     expect(container.querySelector('span')).toHaveStyleRule(
       'margin',
-      `0 ${magma.spaceScale.spacing03} 0 0`
+      `0 ${magma.spaceScale.spacing04} 0 0`
     );
     expect(getByTestId(testId)).not.toHaveStyleRule('flex-direction', 'column');
-    expect(getByTestId(testId)).toHaveStyleRule('height', '40px');
+    expect(getByTestId(testId)).toHaveStyleRule('height', 'auto');
   });
 });
 
@@ -284,14 +361,17 @@ it('should show icon in bottom position', () => {
       </Tab>
     </Tabs>
   );
-  expect(container.querySelector('span')).toHaveStyleRule(
-    'margin',
-    `${magma.spaceScale.spacing02} 0 0`
+  expect(container.querySelector('span')).toHaveStyleRule('margin', '0');
+  expect(getByTestId(testId)).toHaveStyleRule(
+    'gap',
+    magma.spaceScale.spacing02
   );
   expect(getByTestId(testId)).toHaveStyleRule(
     'flex-direction',
     'column-reverse'
   );
+  expect(getByTestId(testId)).toHaveStyleRule('justify-content', 'center');
+  expect(getByTestId(testId)).toHaveStyleRule('text-align', 'center');
 });
 
 it('should show icon in right position', () => {
@@ -308,9 +388,15 @@ it('should show icon in right position', () => {
 
   expect(container.querySelector('span')).toHaveStyleRule(
     'margin',
-    `0 0 0 ${magma.spaceScale.spacing03}`
+    `0 0 0 ${magma.spaceScale.spacing04}`
   );
   expect(getByTestId(testId)).toHaveStyleRule('flex-direction', 'row-reverse');
+  expect(getByTestId(testId)).toHaveStyleRule('align-items', 'center');
+  expect(getByTestId(testId)).toHaveStyleRule(
+    'justify-content',
+    'space-between'
+  );
+  expect(getByTestId(testId)).toHaveStyleRule('text-align', 'left');
 });
 
 it('should show fire a custom onClick event', () => {

@@ -3,9 +3,16 @@ import React from 'react';
 import styled from '@emotion/styled';
 import { StoryObj, StoryFn, Meta, Decorator } from '@storybook/react-webpack5';
 import {
+  AndroidIcon,
   AssignmentOutlinedIcon,
+  AssignmentIcon,
+  Book2Icon,
   Book2OutlinedIcon,
+  GradeIcon,
   GradeOutlinedIcon,
+  MailIcon,
+  NotificationsIcon,
+  PeopleIcon,
   PeopleOutlineIcon,
   AndroidOutlinedIcon,
   MailOutlinedIcon,
@@ -126,12 +133,185 @@ export const Default = {
   parameters: { controls: { exclude: ['iconPosition'] } },
 };
 
+const tabsWithSecondaryLabels = [
+  {
+    activeIcon: <Book2Icon />,
+    icon: <Book2OutlinedIcon />,
+    label: 'Overview',
+    secondaryLabel: 'Course information',
+  },
+  {
+    activeIcon: <PeopleIcon />,
+    icon: <PeopleOutlineIcon />,
+    label: 'Students',
+    secondaryLabel: 'People enrolled',
+  },
+  {
+    activeIcon: <AssignmentIcon />,
+    icon: <AssignmentOutlinedIcon />,
+    label: 'Assignments',
+    secondaryLabel: 'Course activities',
+  },
+];
+
+const SecondaryLabelsTemplate: StoryFn<TabsProps> = args => (
+  <TabsContainer>
+    <Tabs aria-label="Course navigation" hasSecondaryLabel {...args}>
+      {tabsWithSecondaryLabels.map(({ label, secondaryLabel }) => (
+        <Tab key={label} secondaryLabel={secondaryLabel}>
+          {label}
+        </Tab>
+      ))}
+    </Tabs>
+    <TabPanelsContainer>
+      {tabsWithSecondaryLabels.map(({ label }) => (
+        <TabPanel key={label}>
+          <div>{label} content</div>
+        </TabPanel>
+      ))}
+    </TabPanelsContainer>
+  </TabsContainer>
+);
+
+export const SecondaryLabels = {
+  render: SecondaryLabelsTemplate,
+  args: {},
+  parameters: { controls: { exclude: ['iconPosition'] } },
+};
+
+const secondaryLabelIconPositions = [
+  TabsIconPosition.left,
+  TabsIconPosition.right,
+  TabsIconPosition.top,
+  TabsIconPosition.bottom,
+];
+
+const SecondaryLabelsWithIconsTemplate: StoryFn<TabsProps> = args => (
+  <div style={{ display: 'grid', gap: magma.spaceScale.spacing07 }}>
+    {secondaryLabelIconPositions.map(iconPosition => (
+      <div key={iconPosition}>
+        <Heading level={4}>Icon {iconPosition}</Heading>
+        <TabsContainer>
+          <Tabs
+            {...args}
+            aria-label={`Course navigation with ${iconPosition} icons`}
+            hasSecondaryLabel
+            iconPosition={iconPosition}
+          >
+            {tabsWithSecondaryLabels.map(
+              ({ activeIcon, icon, label, secondaryLabel }) => (
+                <Tab
+                  activeIcon={activeIcon}
+                  icon={icon}
+                  key={label}
+                  secondaryLabel={secondaryLabel}
+                >
+                  {label}
+                </Tab>
+              )
+            )}
+          </Tabs>
+          <TabPanelsContainer>
+            {tabsWithSecondaryLabels.map(({ label }) => (
+              <TabPanel key={label}>
+                <div>{label} content</div>
+              </TabPanel>
+            ))}
+          </TabPanelsContainer>
+        </TabsContainer>
+      </div>
+    ))}
+  </div>
+);
+
+export const SecondaryLabelsWithIcons = {
+  render: SecondaryLabelsWithIconsTemplate,
+  args: {},
+  parameters: { controls: { exclude: ['iconPosition', 'orientation'] } },
+};
+
+const responsiveFullWidthTabs = [
+  {
+    activeIcon: <Book2Icon />,
+    icon: <Book2OutlinedIcon />,
+    label: 'Overview',
+    secondaryLabel: 'Course information',
+  },
+  {
+    activeIcon: <PeopleIcon />,
+    icon: <PeopleOutlineIcon />,
+    label: 'Students',
+    secondaryLabel: 'Enrollment roster',
+  },
+  {
+    activeIcon: <AssignmentIcon />,
+    icon: <AssignmentOutlinedIcon />,
+    label: 'Assignments',
+    secondaryLabel: 'Tasks and deadlines',
+  },
+  {
+    activeIcon: <GradeIcon />,
+    icon: <GradeOutlinedIcon />,
+    label: 'Gradebook',
+    secondaryLabel: 'Grading policies',
+  },
+];
+
+const FullWidthTemplate: StoryFn<TabsProps> = args => (
+  <div>
+    <p>
+      Resize this container to see the tabs switch together from equal widths to
+      content widths with scrolling.
+    </p>
+    <div
+      style={{
+        border: `1px dashed ${magma.colors.neutral400}`,
+        maxWidth: '100%',
+        minWidth: '320px',
+        overflow: 'auto',
+        padding: magma.spaceScale.spacing03,
+        resize: 'horizontal',
+        width: '100%',
+      }}
+    >
+      <TabsContainer>
+        <Tabs
+          aria-label="Responsive full width course navigation"
+          hasSecondaryLabel
+          iconPosition={TabsIconPosition.left}
+          {...args}
+        >
+          {responsiveFullWidthTabs.map(
+            ({ activeIcon, icon, label, secondaryLabel }) => (
+              <Tab
+                activeIcon={activeIcon}
+                icon={icon}
+                key={label}
+                secondaryLabel={secondaryLabel}
+              >
+                {label}
+              </Tab>
+            )
+          )}
+        </Tabs>
+        <TabPanelsContainer>
+          {responsiveFullWidthTabs.map(({ label }) => (
+            <TabPanel key={label}>
+              <div>{label} content</div>
+            </TabPanel>
+          ))}
+        </TabPanelsContainer>
+      </TabsContainer>
+    </div>
+  </div>
+);
+
 export const FullWidth = {
-  render: Template,
+  render: FullWidthTemplate,
   args: {
     isFullWidth: true,
   },
-  parameters: { controls: { exclude: ['iconPosition'] } },
+  parameters: { controls: { exclude: ['iconPosition', 'orientation'] } },
 };
 
 const longTabLabels = [
@@ -148,16 +328,16 @@ const longTabLabels = [
 ];
 
 const longTabIcons = [
-  <Book2OutlinedIcon />,
-  <PeopleOutlineIcon />,
-  <AssignmentOutlinedIcon />,
-  <GradeOutlinedIcon />,
-  <Book2OutlinedIcon />,
-  <PeopleOutlineIcon />,
-  <AssignmentOutlinedIcon />,
-  <GradeOutlinedIcon />,
-  <Book2OutlinedIcon />,
-  <PeopleOutlineIcon />,
+  { activeIcon: <Book2Icon />, icon: <Book2OutlinedIcon /> },
+  { activeIcon: <PeopleIcon />, icon: <PeopleOutlineIcon /> },
+  { activeIcon: <AssignmentIcon />, icon: <AssignmentOutlinedIcon /> },
+  { activeIcon: <GradeIcon />, icon: <GradeOutlinedIcon /> },
+  { activeIcon: <Book2Icon />, icon: <Book2OutlinedIcon /> },
+  { activeIcon: <PeopleIcon />, icon: <PeopleOutlineIcon /> },
+  { activeIcon: <AssignmentIcon />, icon: <AssignmentOutlinedIcon /> },
+  { activeIcon: <GradeIcon />, icon: <GradeOutlinedIcon /> },
+  { activeIcon: <Book2Icon />, icon: <Book2OutlinedIcon /> },
+  { activeIcon: <PeopleIcon />, icon: <PeopleOutlineIcon /> },
 ];
 
 const LongLabelsTemplate: StoryFn<TabsProps> = args => (
@@ -189,7 +369,7 @@ const LongLabelsWithIconsTemplate: StoryFn<TabsProps> = args => (
   <TabsContainer>
     <Tabs aria-label="Course management" {...args}>
       {longTabLabels.map((label, index) => (
-        <Tab icon={longTabIcons[index]} key={label}>
+        <Tab {...longTabIcons[index]} key={label}>
           {label}
         </Tab>
       ))}
@@ -243,30 +423,91 @@ export const Vertical = {
   parameters: { controls: { exclude: ['iconPosition'] } },
 };
 
+export const VerticalWithDividers = {
+  render: VerticalTemplate,
+  args: {
+    hasTabDividers: true,
+    orientation: TabsOrientation.vertical,
+  },
+  parameters: { controls: { exclude: ['iconPosition'] } },
+};
+
 const verticalTabsWithIcons = [
-  { icon: longTabIcons[0], label: longTabLabels[0] },
-  { icon: longTabIcons[1], label: longTabLabels[1] },
-  { icon: longTabIcons[2], label: longTabLabels[2] },
-  { icon: longTabIcons[3], label: longTabLabels[3] },
+  { ...longTabIcons[0], label: longTabLabels[0] },
+  { ...longTabIcons[1], label: longTabLabels[1] },
+  { ...longTabIcons[2], label: longTabLabels[2] },
+  { ...longTabIcons[3], label: longTabLabels[3] },
 ];
 
 const VerticalWithIconsTemplate: StoryFn<TabsProps> = args => (
+  <div style={{ display: 'grid', gap: magma.spaceScale.spacing07 }}>
+    {[TabsIconPosition.left, TabsIconPosition.right].map(iconPosition => (
+      <div key={iconPosition}>
+        <Heading level={4}>Icon {iconPosition}</Heading>
+        <TabsContainer
+          style={{ alignItems: 'flex-start', flexWrap: 'nowrap', gap: '24px' }}
+        >
+          <Tabs
+            {...args}
+            aria-label={`Course management with ${iconPosition} icons`}
+            iconPosition={iconPosition}
+            orientation={TabsOrientation.vertical}
+            style={{ flex: '0 0 320px', width: '320px' }}
+          >
+            {verticalTabsWithIcons.map(({ activeIcon, icon, label }) => (
+              <Tab activeIcon={activeIcon} icon={icon} key={label}>
+                {label}
+              </Tab>
+            ))}
+          </Tabs>
+          <TabPanelsContainer style={{ minWidth: 0 }}>
+            {verticalTabsWithIcons.map(({ label }) => (
+              <TabPanel key={label}>
+                <div>{label} content</div>
+              </TabPanel>
+            ))}
+          </TabPanelsContainer>
+        </TabsContainer>
+      </div>
+    ))}
+  </div>
+);
+
+export const VerticalWithIcons = {
+  render: VerticalWithIconsTemplate,
+  args: {},
+  parameters: { controls: { exclude: ['iconPosition', 'orientation'] } },
+};
+
+const VerticalWithIconsAndSecondaryLabelsTemplate: StoryFn<
+  TabsProps
+> = args => (
   <TabsContainer
     style={{ alignItems: 'flex-start', flexWrap: 'nowrap', gap: '24px' }}
   >
     <Tabs
-      aria-label="Course management"
-      style={{ flex: '0 0 320px', width: '320px' }}
       {...args}
+      aria-label="Course navigation"
+      hasSecondaryLabel
+      iconPosition={TabsIconPosition.left}
+      orientation={TabsOrientation.vertical}
+      style={{ flex: '0 0 320px', width: '320px' }}
     >
-      {verticalTabsWithIcons.map(({ icon, label }) => (
-        <Tab icon={icon} key={label}>
-          {label}
-        </Tab>
-      ))}
+      {tabsWithSecondaryLabels.map(
+        ({ activeIcon, icon, label, secondaryLabel }) => (
+          <Tab
+            activeIcon={activeIcon}
+            icon={icon}
+            key={label}
+            secondaryLabel={secondaryLabel}
+          >
+            {label}
+          </Tab>
+        )
+      )}
     </Tabs>
     <TabPanelsContainer style={{ minWidth: 0 }}>
-      {verticalTabsWithIcons.map(({ label }) => (
+      {tabsWithSecondaryLabels.map(({ label }) => (
         <TabPanel key={label}>
           <div>{label} content</div>
         </TabPanel>
@@ -275,20 +516,27 @@ const VerticalWithIconsTemplate: StoryFn<TabsProps> = args => (
   </TabsContainer>
 );
 
-export const VerticalWithIcons = {
-  render: VerticalWithIconsTemplate,
-  args: {
-    iconPosition: TabsIconPosition.left,
-    orientation: TabsOrientation.vertical,
-  },
+export const VerticalWithIconsAndSecondaryLabels = {
+  render: VerticalWithIconsAndSecondaryLabelsTemplate,
+  args: {},
+  parameters: { controls: { exclude: ['iconPosition', 'orientation'] } },
 };
 
 const IconTemplate: StoryFn<TabsProps> = args => (
   <TabsContainer>
     <Tabs aria-label="Sample Tabs" {...args}>
-      <Tab icon={<MailOutlinedIcon />}>First item</Tab>
-      <Tab icon={<AndroidOutlinedIcon />}>Second item</Tab>
-      <Tab icon={<NotificationsOutlinedIcon />}>Third item</Tab>
+      <Tab activeIcon={<MailIcon />} icon={<MailOutlinedIcon />}>
+        First item
+      </Tab>
+      <Tab activeIcon={<AndroidIcon />} icon={<AndroidOutlinedIcon />}>
+        Second item
+      </Tab>
+      <Tab
+        activeIcon={<NotificationsIcon />}
+        icon={<NotificationsOutlinedIcon />}
+      >
+        Third item
+      </Tab>
     </Tabs>
     <TabPanelsContainer>
       <TabPanel>
@@ -316,9 +564,21 @@ export const Icon = {
 const IconOnlyTemplate: StoryFn<TabsProps> = args => (
   <TabsContainer>
     <Tabs aria-label="Sample Tabs" {...args}>
-      <Tab icon={<MailOutlinedIcon />} aria-label="email" />
-      <Tab icon={<AndroidOutlinedIcon />} aria-label="android" />
-      <Tab icon={<NotificationsOutlinedIcon />} aria-label="notifications" />
+      <Tab
+        activeIcon={<MailIcon />}
+        icon={<MailOutlinedIcon />}
+        aria-label="email"
+      />
+      <Tab
+        activeIcon={<AndroidIcon />}
+        icon={<AndroidOutlinedIcon />}
+        aria-label="android"
+      />
+      <Tab
+        activeIcon={<NotificationsIcon />}
+        icon={<NotificationsOutlinedIcon />}
+        aria-label="notifications"
+      />
     </Tabs>
     <TabPanelsContainer>
       <TabPanel>
