@@ -1,0 +1,29 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  AGENTS.md is the source for repository rules (compatibility, accessibility, testing, changesets, verification). Refer to it instead of copying its rules into artifacts; tasks.md still lists the concrete steps it requires for the change.
+  Specs grow one change at a time. Select only the requirements the change affects; when modifying an existing requirement, keep its complete block and all scenarios, as the schema requires.
+  One capability per discovery card, in a flat layout: openspec/specs/<capability>/spec.md, where <capability> is the component folder name in kebab-case (ButtonGroup -> button-group, AIButton -> ai-button). It covers that folder's exports (TabPanel belongs to tabs) and any folders the card lists under Includes (SkipLinkContent belongs to skip-link). Specify shared-code changes through the public behavior they affect; implementation-only changes need no spec change.
+  Keep exhaustive API definitions in TypeScript and JSDoc. Name props, values and defaults in specs only when they are needed to define observable behavior.
+  A component's consumer AI guide metadata lives either in its discovery card in ai-src/discovery/ or, once the component has a main spec, in a "## Discovery" section after Requirements in that spec, never in both. The section must include the Component and Package fields and follow the format in CONTRIBUTING.md. Edit it directly in openspec/specs; delta specs cannot carry it.
+
+rules:
+  proposal:
+    - State the user-visible problem, affected packages and explicit non-goals, and link the GitHub issue when one exists.
+    - State whether consumer behavior changes and whether the change is breaking.
+  specs:
+    - Describe observable behavior (DOM, ARIA, keyboard, focus, events) with concrete scenarios, not implementation details.
+    - Use only the schema's delta-spec sections. Put explanatory background, descriptions of the current implementation, and known implementation limitations in proposal.md or design.md; other sections in a delta spec fail strict validation and are not synced into main specs.
+    - Do not turn incidental implementation behavior or historical reports into requirements without an agreed basis, such as the user's confirmation or the API documentation.
+  design:
+    - Explain only material decisions, alternatives considered and compatibility risks.
+  tasks:
+    - Map every scenario to the automated test or the manual browser or assistive-technology check that verifies it; one check may cover several scenarios. List any scenario that remains unverified.
+
+operations:
+  archive:
+    guidance:
+      - Archive in the same PR as the implementation. Do not promote assumptions or open questions into main specs; report deferred work.
+      - When archive creates the main spec for a component that still has a discovery card, move the card into the spec's Discovery section and delete the card in the same change.
+      - Archive does not retire a spec that has a Discovery section. When a change removes a component entirely, delete its spec file manually in the same change.

@@ -6,6 +6,9 @@ Read only the matching task and the relevant architecture notes. Commands below
 run from the repository root. Check the selected branch's `package.json` and Jest
 configuration before reusing a command from another release track.
 
+For the spec-driven development workflow, start with
+[OpenSpec contribution guidance](../../CONTRIBUTING.md#spec-driven-development-with-openspec).
+
 ## Choose the smallest useful route
 
 | Task                   | Start with                                                                | Follow through                                                                                                                                                                                                                         |
