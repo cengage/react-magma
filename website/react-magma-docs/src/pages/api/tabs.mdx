@@ -25,6 +25,11 @@ The tab system is made up of five components:
 `Tab`, which is each individual menu item within the tabs navigation bar. `TabPanelsContainer`, which contains the tab panels and internally handles the index relationship with `Tabs`.
 And `TabPanel`, which contains the individual content sections for each tab.
 
+Tabs generate `aria-controls` only for the active tab's mounted panel, using
+the panel's ID. When a styled `Tab` controls externally rendered content, provide
+`aria-controls` with that content's existing ID. This relationship alone does not
+ensure the composition is fully accessible.
+
 ```tsx
 import React from 'react';
 
