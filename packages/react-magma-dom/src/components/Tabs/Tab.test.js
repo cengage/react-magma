@@ -329,6 +329,195 @@ it('should show fire a custom onClick event', () => {
   expect(customOnClick).toHaveBeenCalled();
 });
 
+describe('generated aria-controls', () => {
+  it.each([false, true])(
+    'should omit references while external content changes (unstyled=%s)',
+    unstyled => {
+      function Example() {
+        const [activeIndex, setActiveIndex] = React.useState(0);
+
+        return (
+          <>
+            <TabsContainer activeIndex={activeIndex}>
+              <Tabs onChange={setActiveIndex}>
+                <Tab unstyled={unstyled}>
+                  {unstyled ? <button>First tab</button> : 'First tab'}
+                </Tab>
+                <Tab unstyled={unstyled}>
+                  {unstyled ? <button>Second tab</button> : 'Second tab'}
+                </Tab>
+              </Tabs>
+            </TabsContainer>
+            <form aria-label="External content">
+              {activeIndex === 0 ? 'First form' : 'Second form'}
+            </form>
+          </>
+        );
+      }
+
+      const { getAllByRole, getByRole } = render(<Example />);
+      const tabs = getAllByRole('tab');
+
+      expect(getByRole('form')).toHaveTextContent('First form');
+      tabs.forEach(tab => expect(tab).not.toHaveAttribute('aria-controls'));
+
+      fireEvent.click(tabs[1]);
+
+      expect(getByRole('form')).toHaveTextContent('Second form');
+      tabs.forEach(tab => expect(tab).not.toHaveAttribute('aria-controls'));
+
+      fireEvent.click(tabs[0]);
+
+      expect(getByRole('form')).toHaveTextContent('First form');
+      tabs.forEach(tab => expect(tab).not.toHaveAttribute('aria-controls'));
+    }
+  );
+
+  it.each([false, true])(
+    'should reference only the active mounted panel after switching (unstyled=%s)',
+    unstyled => {
+      const { getAllByRole, getByRole } = render(
+        <TabsContainer>
+          <Tabs>
+            <Tab unstyled={unstyled}>
+              {unstyled ? <button>First tab</button> : 'First tab'}
+            </Tab>
+            <Tab unstyled={unstyled}>
+              {unstyled ? <button>Second tab</button> : 'Second tab'}
+            </Tab>
+          </Tabs>
+          <TabPanelsContainer>
+            <TabPanel>First panel</TabPanel>
+            <TabPanel>Second panel</TabPanel>
+          </TabPanelsContainer>
+        </TabsContainer>
+      );
+      const tabs = getAllByRole('tab');
+
+      expect(tabs[0]).toHaveAttribute(
+        'aria-controls',
+        getByRole('tabpanel').id
+      );
+      expect(tabs[1]).not.toHaveAttribute('aria-controls');
+
+      fireEvent.click(tabs[1]);
+
+      expect(getByRole('tabpanel')).toHaveTextContent('Second panel');
+      expect(tabs[1]).toHaveAttribute(
+        'aria-controls',
+        getByRole('tabpanel').id
+      );
+      expect(tabs[0]).not.toHaveAttribute('aria-controls');
+    }
+  );
+
+  it('should follow a panel added or removed after mount', () => {
+    function Example({ hasPanel }) {
+      return (
+        <TabsContainer>
+          <Tabs>
+            <Tab>Tab</Tab>
+          </Tabs>
+          {hasPanel && (
+            <TabPanelsContainer>
+              <TabPanel>Panel</TabPanel>
+            </TabPanelsContainer>
+          )}
+        </TabsContainer>
+      );
+    }
+
+    const { getByRole, queryByRole, rerender } = render(
+      <Example hasPanel={false} />
+    );
+    const tab = getByRole('tab');
+
+    expect(tab).not.toHaveAttribute('aria-controls');
+
+    rerender(<Example hasPanel />);
+
+    expect(tab).toHaveAttribute('aria-controls', getByRole('tabpanel').id);
+
+    rerender(<Example hasPanel={false} />);
+
+    expect(queryByRole('tabpanel')).not.toBeInTheDocument();
+    expect(tab).not.toHaveAttribute('aria-controls');
+  });
+
+  it.each(['custom-panel', undefined])(
+    'should reference the actual panel id (id=%s)',
+    id => {
+      const { getByRole } = render(
+        <TabsContainer>
+          <Tabs>
+            <Tab>Tab</Tab>
+          </Tabs>
+          <TabPanelsContainer>
+            <TabPanel id={id}>Panel</TabPanel>
+          </TabPanelsContainer>
+        </TabsContainer>
+      );
+      const tab = getByRole('tab');
+      const panel = getByRole('tabpanel');
+
+      expect(panel).toHaveAttribute(
+        'id',
+        id ?? tab.id.replace(/^tab-/, 'tabpanel-')
+      );
+      expect(tab).toHaveAttribute('aria-controls', panel.id);
+    }
+  );
+
+  it('should not report an Axe violation for a selected tab without a panel', async () => {
+    const { container, getByRole } = render(
+      <TabsContainer>
+        <Tabs>
+          <Tab>Tab</Tab>
+        </Tabs>
+      </TabsContainer>
+    );
+
+    expect(getByRole('tab')).toHaveAttribute('aria-selected', 'true');
+    expect(
+      await axe(container, {
+        rules: { listitem: { enabled: false } },
+      })
+    ).toHaveNoViolations();
+  });
+
+  it.each([false, true])(
+    'should preserve explicit styled references in every selection state (hasPanel=%s)',
+    hasPanel => {
+      const { getAllByRole } = render(
+        <TabsContainer>
+          <Tabs>
+            <Tab aria-controls="external-region">First tab</Tab>
+            <Tab aria-controls="external-region">Second tab</Tab>
+          </Tabs>
+          {hasPanel && (
+            <TabPanelsContainer>
+              <TabPanel>First panel</TabPanel>
+              <TabPanel>Second panel</TabPanel>
+            </TabPanelsContainer>
+          )}
+          <div id="external-region">External content</div>
+        </TabsContainer>
+      );
+      const tabs = getAllByRole('tab');
+
+      tabs.forEach(tab =>
+        expect(tab).toHaveAttribute('aria-controls', 'external-region')
+      );
+
+      fireEvent.click(tabs[1]);
+
+      tabs.forEach(tab =>
+        expect(tab).toHaveAttribute('aria-controls', 'external-region')
+      );
+    }
+  );
+});
+
 describe('Test for accessibility', () => {
   it('Does not violate accessibility standards', async () => {
     const testId = 'test-id';

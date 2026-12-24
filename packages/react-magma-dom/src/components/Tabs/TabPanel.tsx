@@ -35,16 +35,24 @@ export interface TabPanelProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export const TabPanel = React.forwardRef<HTMLDivElement, TabPanelProps>(
   (props, ref) => {
-    const { index, isInverse, testId, children, ...other } = props;
+    const { id, index, isInverse, testId, children, ...other } = props;
 
     const theme = React.useContext(ThemeContext);
 
-    const { activeTabIndex, instanceId } =
+    const { activeTabIndex, instanceId, setMountedPanel } =
       React.useContext(TabsContainerContext);
     const activeTab = activeTabIndex === index;
 
-    const panelId = `tabpanel-${instanceId}-${index}`;
+    const panelId = id ?? `tabpanel-${instanceId}-${index}`;
     const tabId = `tab-${instanceId}-${index}`;
+
+    React.useEffect(() => {
+      if (!activeTab || !setMountedPanel) return;
+
+      setMountedPanel({ id: panelId, index });
+
+      return () => setMountedPanel(null);
+    }, [activeTab, panelId, index, setMountedPanel]);
 
     return activeTab ? (
       <StyledTabPanel

@@ -321,7 +321,7 @@ export const Tab = React.forwardRef<HTMLButtonElement, TabProps>(
     const resolvedProps = resolveProps(contextProps, props);
     const { children, icon, disabled, testId, unstyled, ...rest } =
       resolvedProps;
-    const { activeTabIndex, instanceId } =
+    const { activeTabIndex, instanceId, mountedPanel } =
       React.useContext(TabsContainerContext);
     const { buttonRefArray, registerTabButton } = React.useContext(TabsContext);
     const ownRef = React.useRef<HTMLDivElement>();
@@ -381,7 +381,8 @@ export const Tab = React.forwardRef<HTMLButtonElement, TabProps>(
         tabIconPosition === TabsIconPosition.right);
 
     const tabId = `tab-${instanceId}-${index}`;
-    const panelId = `tabpanel-${instanceId}-${index}`;
+    const panelId =
+      isActive && mountedPanel?.index === index ? mountedPanel.id : undefined;
 
     if (unstyled) {
       const child = React.Children.only(children) as React.ReactElement;

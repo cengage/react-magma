@@ -24,6 +24,10 @@ interface TabsContainerContextInterface {
   instanceId: string;
   isInverseContainer: boolean;
   setActiveTabIndex: React.Dispatch<React.SetStateAction<number>>;
+  mountedPanel?: { id: string; index: number } | null;
+  setMountedPanel?: React.Dispatch<
+    React.SetStateAction<{ id: string; index: number } | null>
+  >;
 }
 
 export const TabsContainerContext =
@@ -63,6 +67,10 @@ export const TabsContainer = React.forwardRef<
   }, [activeIndex]);
 
   const [activeTabIndex, setActiveTabIndex] = React.useState(activeIndex || 0);
+  const [mountedPanel, setMountedPanel] = React.useState<{
+    id: string;
+    index: number;
+  } | null>(null);
 
   const isInverse = useIsInverse(props.isInverse);
 
@@ -83,6 +91,8 @@ export const TabsContainer = React.forwardRef<
         instanceId,
         setActiveTabIndex,
         isInverseContainer,
+        mountedPanel,
+        setMountedPanel,
       }}
     >
       <StyledTabsContainer
