@@ -1,9 +1,18 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
 const { build, collectPublicApi, resolveCatalog } = require('./generate-skill');
 const { loadDiscoveryCards } = require('./loadDiscoveryCards');
+
+function loadAddonDiscovery(root) {
+  return loadDiscoveryCards(path.join(root, 'ai-src/discovery'), {
+    specsDir: path.resolve(root, '../../openspec/specs'),
+    package: path.basename(root),
+  });
+}
 
 for (const [folder, cards, declaration] of [
   [
@@ -17,6 +26,37 @@ for (const [folder, cards, declaration] of [
     '@react-magma/dropzone/dist/src/components/dropzone/Dropzone.d.ts',
   ],
 ]) {
+  test(`${folder} main-spec discovery covers the same public groups without cards`, () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'magma-addon-specs-'));
+    const root = path.resolve(__dirname, '../../', folder);
+    const specsDir = path.join(dir, 'openspec/specs');
+
+    try {
+      for (const [index, card] of cards.entries()) {
+        const target = path.join(specsDir, card, 'spec.md');
+        const body = `\n**Category:** Add-on packages\n**Order:** ${index + 1}\n**Purpose:** A temporary add-on fixture\n\n### Search terms\n\n- fixture\n`;
+
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(
+          target,
+          `# Specification\n\n## Requirements\n\n## Discovery\n\n**Component:** ${card}\n**Package:** ${folder}\n${body}`
+        );
+      }
+      const migrated = loadDiscoveryCards(path.join(dir, 'missing-cards'), {
+        specsDir,
+        package: folder,
+      });
+
+      assert.deepEqual(Object.keys(migrated['Add-on packages']), cards);
+      assert.deepEqual(
+        resolveCatalog(migrated, collectPublicApi(root)).problems,
+        []
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test(`${folder} cards live in the DOM guide and link to installed add-on declarations`, () => {
     const { files, problems } = build();
     const root = path.resolve(__dirname, '../../', folder);
@@ -58,7 +98,7 @@ for (const [folder, cards, declaration] of [
   test(`${folder} discovery cards still reject missing coverage, duplicates and unknown references`, () => {
     const root = path.resolve(__dirname, '../../', folder);
     const api = collectPublicApi(root);
-    const catalog = loadDiscoveryCards(path.join(root, 'ai-src/discovery'));
+    const catalog = loadAddonDiscovery(root);
     const category = Object.keys(catalog)[0];
     const missing = structuredClone(catalog);
 

@@ -23,6 +23,36 @@ The react-magma team welcomes your suggestions and contributions. This project w
 ## Communication
 Communicate often. Make sure you are giving progress updates for any PR. With more communication we can catch things earlier and help you develop using the conventions and practices that we have built in. This will also ensure a much faster PR approval if we are on the same page the whole time.
 
+## Spec-driven development with OpenSpec
+
+We use OpenSpec for spec-driven development. Review the change proposal and affected specs before implementation; specifications grow as changes are made. See [`openspec/config.yaml`](openspec/config.yaml) for artifact guidance and [`AGENTS.md`](AGENTS.md) for repository rules.
+
+Keep the implementation and its OpenSpec artifacts in the same PR. Keep the change active during review so reviewers can read and refine the proposal and spec. Once they agree on the change, verify and archive it in the same PR, complete any Discovery migration, and get final approval before merging.
+
 ## AI component discovery metadata
 
-Update semantic metadata in the owning package's `ai-src/discovery/<Component>.md`: `packages/react-magma-dom`, `packages/charts`, or `packages/dropzone`. Keep purpose, search terms, alternatives, examples, and `Order` there. These discovery cards are temporary semantic sources until replaced by agreed SDD sources. Shared validation and navigation generation live in `packages/react-magma-dom/scripts/`; category names are registered in `loadDiscoveryCards.js`. Public exports and declaration links come from TypeScript and package manifests. Technical API details stay in published `.d.ts` files and JSDoc; do not copy prop lists into discovery cards. Run `npm run generate-ai --workspace=react-magma-dom` and `npm run check-ai --workspace=react-magma-dom`, then inspect the central `packages/react-magma-dom/ai/` output. Charts and dropzone contribute discovery cards to that guide and do not generate or publish separate guides.
+A component without an OpenSpec main spec keeps its discovery card in the owning package's `ai-src/discovery/<Component>.md`: `packages/react-magma-dom`, `packages/charts`, or `packages/dropzone`. Once it has a main spec, its metadata belongs in that spec's `## Discovery` section after `## Requirements`, never in both sources. Keep purpose, search terms, alternatives, examples, and `Order` in the active source.
+
+In a main spec, use the existing card sections one heading level lower and add two required fields. `Component` is the card id (component folder name), including supporting groups such as `ChartTable`; it is not necessarily an importable symbol. `Package` is the repository folder name: `react-magma-dom`, `charts`, or `dropzone`.
+
+```md
+## Discovery
+
+**Component:** Tabs
+**Package:** react-magma-dom
+**Category:** Navigation
+**Order:** 460
+**Purpose:** Switch between panels of related content
+
+### Search terms
+
+- tabs
+
+### Use instead
+
+- links to other pages → NavTabs
+```
+
+Archive the change that creates the component's spec, then add the Discovery section and delete the card in the same PR. Preserve its complete content, including `Includes`, and its existing `Order`; ordering remains unique within each package. Edit Discovery directly in the main spec for later metadata changes, because delta specs cannot carry it. Keep the main spec's capability Purpose separate from the short discovery summary. When removing a component entirely, manually delete its spec file in the same change; archive refuses to retire a spec containing Discovery.
+
+Shared validation and navigation generation live in `packages/react-magma-dom/scripts/`; category names are registered in `loadDiscoveryCards.js`. Public exports and declaration links come from TypeScript and package manifests. Technical API details stay in published `.d.ts` files and JSDoc; do not copy prop lists into discovery metadata. Run `npm run generate-ai --workspace=react-magma-dom` and `npm run check-ai --workspace=react-magma-dom`, then inspect the central `packages/react-magma-dom/ai/` output. Charts and dropzone contribute discovery metadata to that guide and do not generate or publish separate guides.

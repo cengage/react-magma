@@ -3,7 +3,7 @@
  *
  * Inputs:
  *   - public exports of src/index.ts (resolved with the TypeScript compiler)
- *   - hand-written ai-src/discovery/*.md, ai-src/skill-template.md,
+ *   - ai-src/discovery/*.md or main-spec Discovery sections, ai-src/skill-template.md,
  *     ai-src/*.md
  *
  * Usage:
@@ -93,13 +93,16 @@ function collectPublicApi(pkgRoot = PKG_ROOT) {
 }
 
 function loadCatalog(pkgRoot) {
-  return loadDiscoveryCards(path.join(pkgRoot, 'ai-src/discovery'));
+  return loadDiscoveryCards(path.join(pkgRoot, 'ai-src/discovery'), {
+    specsDir: path.resolve(pkgRoot, '../../openspec/specs'),
+    package: path.basename(pkgRoot),
+  });
 }
 
 /**
  * Flattens the categorized catalog and validates it against the public API.
  */
-function resolveCatalog(catalog, api) {
+function resolveCatalog(catalog, api, packageName = 'react-magma-dom') {
   const problems = [];
   const covered = new Set();
   const catalogFolders = new Map();
@@ -161,7 +164,7 @@ function resolveCatalog(catalog, api) {
 
   missing.forEach(folder => {
     problems.push(
-      `AI discovery card: missing entry for exported component folder "${folder}"`
+      `AI discovery: ${packageName} missing entry for exported component folder "${folder}"; expected either a discovery card or a main-spec Discovery section`
     );
   });
 
@@ -287,7 +290,11 @@ function build() {
     fs.readFileSync(path.join(pkgRoot, 'package.json'), 'utf8')
   );
   const api = collectPublicApi(pkgRoot);
-  const { categories, problems } = resolveCatalog(loadCatalog(pkgRoot), api);
+  const { categories, problems } = resolveCatalog(
+    loadCatalog(pkgRoot),
+    api,
+    pkg.name
+  );
 
   for (const folder of ['charts', 'dropzone']) {
     const addonRoot = path.resolve(pkgRoot, '..', folder);
@@ -296,7 +303,8 @@ function build() {
     );
     const addon = resolveCatalog(
       loadCatalog(addonRoot),
-      collectPublicApi(addonRoot)
+      collectPublicApi(addonRoot),
+      addonPkg.name
     );
 
     problems.push(
