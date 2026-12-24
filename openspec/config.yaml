@@ -24,6 +24,6 @@ rules:
 operations:
   archive:
     guidance:
-      - Archive in the same PR as the implementation. Do not promote assumptions or open questions into main specs; report deferred work.
+      - Archive in the same PR as the implementation, after reviewers agree on the change and before final approval.
       - When archive creates the main spec for a component that still has a discovery card, move the card into the spec's Discovery section and delete the card in the same change.
       - Archive does not retire a spec that has a Discovery section. When a change removes a component entirely, delete its spec file manually in the same change.

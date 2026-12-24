@@ -27,7 +27,7 @@ Communicate often. Make sure you are giving progress updates for any PR. With mo
 
 We use OpenSpec for spec-driven development. Review the change proposal and affected specs before implementation; specifications grow as changes are made. See [`openspec/config.yaml`](openspec/config.yaml) for artifact guidance and [`AGENTS.md`](AGENTS.md) for repository rules.
 
-Keep the implementation and its OpenSpec artifacts in the same PR, and archive the completed change there. Run `openspec validate --all --strict` to check spec structure; this does not verify the implementation.
+Keep the implementation and its OpenSpec artifacts in the same PR. Keep the change active during review so reviewers can read and refine the proposal and spec. Once they agree on the change, verify and archive it in the same PR, complete any Discovery migration, and get final approval before merging.
 
 ## AI component discovery metadata
 
