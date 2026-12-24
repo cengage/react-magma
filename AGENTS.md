@@ -21,7 +21,7 @@ Lerna + Nx npm workspace (`workspaces`: `packages/*`, `website/*`).
 - `tests/playwright` — Playwright checks against Storybook (`scope: playwright`).
 - `plop-templates/` + `scripts/plopfile.ts` — scaffolding for new components.
 - `react-magma-icons` — a separate dependency/repository, not a local workspace. Verify icon names in the installed package; new SVG assets belong in [cengage/react-magma-icons](https://github.com/cengage/react-magma-icons).
-- `packages/react-magma-dom/ai-src/` — source for the generated consumer AI guide; update the component catalog when adding a public component. Do not edit generated `ai/` directly.
+- `packages/react-magma-dom/ai-src/` — source for the generated consumer AI guide; add or update the discovery card in the owning package's `ai-src/discovery/` when adding a public component (format: [CONTRIBUTING.md](CONTRIBUTING.md#ai-component-discovery-metadata)). Do not edit generated `ai/` directly.
 
 Inside `packages/react-magma-dom/src/`: `components/` (one folder per component), `hooks/`, `i18n/`, `inverse/` (inverse/dark-surface theming), `theme/` (the Magma theme + tokens), `utils/`. Component folders commonly use either `index.tsx` for a simple implementation or `ComponentName.tsx` plus `index.ts` re-exports for scaffolded/split components. Tests and stories are colocated as `ComponentName.test.js` and `ComponentName.stories.tsx` when that component has them, with snapshots under `__snapshots__/`. Shared internal styled pieces live in their own folders (e.g. `StyledButton/`). Public surface is re-exported from `src/index.ts`; many components use paired value/type exports, while some established areas use `export *` or selected nested exports.
 
