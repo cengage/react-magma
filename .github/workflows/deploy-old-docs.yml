@@ -40,7 +40,7 @@ jobs:
     outputs:
       versions: ${{ steps.compute.outputs.versions }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # need all tags
 
@@ -155,14 +155,14 @@ jobs:
       # Cache miss / force_rebuild: build from the release tag once.
       - name: Checkout release tag
         if: steps.cache.outputs.hit != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: react-magma-dom@${{ matrix.version }}
           fetch-depth: 1
 
       - name: Checkout patch assets from default branch
         if: steps.cache.outputs.hit != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }} # pin to this run's default-branch commit
           path: ._patches
@@ -202,7 +202,7 @@ jobs:
       # (deps need Node >= 20's global File).
       - name: Setup Node 22
         if: steps.cache.outputs.hit != 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           check-latest: true
@@ -255,7 +255,7 @@ jobs:
             "${{ steps.cache.outputs.asset }}" --clobber
 
       - name: Deploy to Netlify
-        uses: nwtgck/actions-netlify@v1.1
+        uses: nwtgck/actions-netlify@v4.0
         with:
           publish-dir: './site'
           github-token: ${{ secrets.GITHUB_TOKEN }}
